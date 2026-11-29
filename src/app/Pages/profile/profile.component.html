@@ -4,7 +4,6 @@
   <div class="hero-glow" aria-hidden="true"></div>
 
   <div class="container position-relative">
-
     <p class="crumbs">
       <a routerLink="/">Home</a> /
       <a routerLink="/profile">Account</a>
@@ -14,7 +13,6 @@
     </p>
 
     <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
-
       <h1>{{ title() }}</h1>
 
       @if (view() !== 'home') {
@@ -23,44 +21,37 @@
           Back
         </button>
       }
-
     </div>
   </div>
 </section>
 
+<!-- ================= PROFILE SECTION ================= -->
 <section class="pf-section">
   <div class="container">
 
     @switch (view()) {
 
-      <!-- ================= OVERVIEW ================= -->
+      <!-- ================= HOME ================= -->
       @case ('home') {
-
         <div class="row g-4">
 
-          <!-- Profile card -->
           <div class="col-lg-4">
-
             <div class="pf-card text-center">
 
               <div class="pf-avatar-wrap">
-
                 @if (user.profile().image) {
                   <img
                     class="pf-avatar"
                     [src]="user.profile().image"
-                    alt="Your photo">
+                    alt="Your profile photo">
                 } @else {
                   <span class="pf-avatar pf-avatar-fallback">
                     {{ user.initial() }}
                   </span>
                 }
-
               </div>
 
-              <h2 class="pf-name">
-                {{ user.profile().name }}
-              </h2>
+              <h2 class="pf-name">{{ user.profile().name }}</h2>
 
               <p class="pf-contact">
                 <i class="bi bi-envelope"></i>
@@ -73,63 +64,72 @@
               </p>
 
               <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
-
                 <a
                   class="btn-red"
                   routerLink="/profile"
                   [queryParams]="{ edit: 1 }">
-
                   <i class="bi bi-pencil-square"></i>
                   Edit profile
-
                 </a>
-
               </div>
 
+              <!-- PHOTO ACTIONS -->
               <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 small">
 
-                <label class="pf-link">
+                <label
+                  class="pf-link"
+                  [class.opacity-50]="photoUploading()"
+                  [style.pointer-events]="photoUploading() ? 'none' : 'auto'">
 
                   <i class="bi bi-camera"></i>
-                  {{ user.profile().image ? 'Change photo' : 'Add photo' }}
+
+                  @if (photoUploading()) {
+                    Uploading...
+                  } @else {
+                    {{ user.profile().image ? 'Change photo' : 'Add photo' }}
+                  }
 
                   <input
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     hidden
+                    [disabled]="photoUploading()"
                     (change)="onPhotoPicked($event)">
-
                 </label>
 
                 @if (user.profile().image) {
                   <button
                     type="button"
                     class="pf-link"
+                    [disabled]="photoUploading()"
                     (click)="removePhoto()">
-
                     <i class="bi bi-trash3"></i>
                     Remove
-
                   </button>
                 }
-
               </div>
 
+              @if (photoUploading()) {
+                <div class="mt-3">
+                  <div class="d-flex justify-content-center align-items-center gap-2">
+                    <span class="spinner-border spinner-border-sm"></span>
+                    <small>Uploading your profile photo...</small>
+                  </div>
+                </div>
+              }
+
               @if (photoError()) {
-                <p class="field-error mt-2">
+                <p class="field-error mt-2 mb-0">
                   {{ photoError() }}
                 </p>
               }
-
             </div>
           </div>
 
-          <!-- Overview -->
+          <!-- OVERVIEW -->
           <div class="col-lg-8">
 
-            <!-- Stats -->
             <div class="row g-3 mb-4">
-
               <div class="col-4">
                 <a class="pf-stat" routerLink="/cart">
                   <i class="bi bi-bag"></i>
@@ -151,25 +151,18 @@
                   class="pf-stat"
                   routerLink="/profile"
                   [queryParams]="{ tab: 'address' }">
-
                   <i class="bi bi-geo-alt"></i>
                   <strong>{{ user.addresses().length }}</strong>
                   <span>Addresses</span>
-
                 </a>
               </div>
-
             </div>
 
-            <!-- Quick links -->
             <h2 class="pf-heading">Quick links</h2>
 
             <div class="row g-3 mb-4">
-
               @for (t of tiles; track t.label) {
-
                 <div class="col-6 col-md-4">
-
                   <a
                     class="tile-card"
                     [routerLink]="t.link"
@@ -177,7 +170,6 @@
                     [attr.aria-label]="t.label">
 
                     <div class="tile-inner">
-
                       <div class="tile-face tile-front">
                         <i [class]="'bi ' + t.icon + ' tile-ic'"></i>
                         <span class="tile-label">{{ t.label }}</span>
@@ -188,98 +180,75 @@
                           Open <i class="bi bi-arrow-right"></i>
                         </span>
                       </div>
-
                     </div>
-
                   </a>
-
                 </div>
-
               }
-
             </div>
 
-            <!-- Account links -->
+            <!-- ACCOUNT LINKS -->
             <div class="panel pf-list">
 
               <a class="pf-row" routerLink="/orders">
-
                 <span class="pf-row-ic">
                   <i class="bi bi-receipt"></i>
                 </span>
-
                 <span class="flex-grow-1">
                   <strong>Orders &amp; invoices</strong>
                   <small>View your orders and download invoice copies</small>
                 </span>
-
                 <i class="bi bi-chevron-right pf-arrow"></i>
-
               </a>
 
               <a
                 class="pf-row"
                 routerLink="/profile"
                 [queryParams]="{ edit: 1 }">
-
                 <span class="pf-row-ic">
                   <i class="bi bi-person"></i>
                 </span>
-
                 <span class="flex-grow-1">
                   <strong>Personal details</strong>
                   <small>Name, email and phone</small>
                 </span>
-
                 <i class="bi bi-chevron-right pf-arrow"></i>
-
               </a>
 
               <a
                 class="pf-row"
                 routerLink="/profile"
                 [queryParams]="{ tab: 'address' }">
-
                 <span class="pf-row-ic">
                   <i class="bi bi-geo-alt"></i>
                 </span>
-
                 <span class="flex-grow-1">
                   <strong>Shipping address</strong>
                   <small>Manage your saved delivery addresses</small>
                 </span>
-
                 <i class="bi bi-chevron-right pf-arrow"></i>
-
               </a>
 
               <button
                 type="button"
                 class="pf-row danger"
                 (click)="logout()">
-
                 <span class="pf-row-ic">
                   <i class="bi bi-box-arrow-right"></i>
                 </span>
-
                 <span class="flex-grow-1 text-start">
                   <strong>Log out</strong>
                   <small>Sign out of your account</small>
                 </span>
-
               </button>
 
             </div>
-
           </div>
         </div>
       }
 
       <!-- ================= EDIT PROFILE ================= -->
       @case ('edit') {
-
         <div class="row justify-content-center">
-
           <div class="col-lg-7">
 
             <form
@@ -292,23 +261,18 @@
               <div class="row g-3">
 
                 <div class="col-12">
-                  <label class="lbl" for="pf-name">
-                    Full name
-                  </label>
-
+                  <label class="lbl" for="pf-name">Full name</label>
                   <input
                     id="pf-name"
                     class="field"
                     name="name"
                     [(ngModel)]="draft.name"
-                    autocomplete="name">
+                    autocomplete="name"
+                    placeholder="Enter your full name">
                 </div>
 
                 <div class="col-md-6">
-                  <label class="lbl" for="pf-email">
-                    Email
-                  </label>
-
+                  <label class="lbl" for="pf-email">Email</label>
                   <input
                     id="pf-email"
                     type="email"
@@ -320,12 +284,10 @@
                 </div>
 
                 <div class="col-md-6">
-                  <label class="lbl" for="pf-phone">
-                    Phone
-                  </label>
-
+                  <label class="lbl" for="pf-phone">Phone</label>
                   <input
                     id="pf-phone"
+                    type="tel"
                     class="field"
                     name="phone"
                     [(ngModel)]="draft.phone"
@@ -338,36 +300,37 @@
               </div>
 
               @if (formError) {
-                <p class="field-error mt-3">
-                  {{ formError }}
-                </p>
+                <p class="field-error mt-3">{{ formError }}</p>
               }
 
               <div class="d-flex flex-wrap gap-2 mt-4">
+                <button
+                  type="submit"
+                  class="btn-red"
+                  [disabled]="profileSaving()">
 
-                <button type="submit" class="btn-red">
-                  <i class="bi bi-check2-circle"></i>
-                  Save changes
+                  @if (profileSaving()) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Saving...
+                  } @else {
+                    <i class="bi bi-check2-circle"></i>
+                    Save changes
+                  }
                 </button>
 
-                <a class="btn-line" routerLink="/profile">
-                  Cancel
-                </a>
-
+                <a class="btn-line" routerLink="/profile">Cancel</a>
               </div>
 
             </form>
-
           </div>
         </div>
       }
 
       <!-- ================= ADDRESS ================= -->
       @case ('address') {
-
         <div class="row g-4">
 
-          <!-- Saved addresses -->
+          <!-- SAVED ADDRESSES -->
           <div class="col-lg-6">
 
             <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -378,27 +341,21 @@
                 class="btn-line"
                 (click)="loadAddresses()"
                 [disabled]="addressLoading()">
-
                 <i class="bi bi-arrow-clockwise"></i>
                 Refresh
-
               </button>
             </div>
 
             @if (addressLoading()) {
-
               <div class="loader-row">
                 <div class="dot-spinner"></div>
               </div>
-
             } @else {
 
               @for (a of user.addresses(); track a.addressId) {
-
                 <div class="panel addr-card mb-3">
 
                   <div class="d-flex align-items-start gap-3">
-
                     <span class="pf-row-ic">
                       <i class="bi bi-geo-alt-fill"></i>
                     </span>
@@ -406,10 +363,7 @@
                     <div class="flex-grow-1">
 
                       <div class="d-flex flex-wrap align-items-center gap-2">
-
-                        <span class="tag">
-                          {{ a.addressType }}
-                        </span>
+                        <span class="tag">{{ a.addressType }}</span>
 
                         @if (a.isDefault) {
                           <span class="tag">
@@ -417,7 +371,6 @@
                             Default
                           </span>
                         }
-
                       </div>
 
                       <p class="addr-line mt-2 mb-1">
@@ -426,11 +379,9 @@
 
                       <p class="addr-line">
                         {{ a.addressLine1 }}
-
                         @if (a.addressLine2) {
                           , {{ a.addressLine2 }}
                         }
-
                         @if (a.landmark) {
                           , {{ a.landmark }}
                         }
@@ -452,10 +403,8 @@
                             type="button"
                             class="btn-line"
                             (click)="setDefaultAddress(a.addressId)">
-
                             <i class="bi bi-check-circle"></i>
                             Set default
-
                           </button>
                         }
 
@@ -463,53 +412,37 @@
                           type="button"
                           class="btn-line"
                           (click)="editAddress(a)">
-
                           <i class="bi bi-pencil"></i>
                           Edit
-
                         </button>
 
                         <button
                           type="button"
                           class="icon-btn"
-                          [attr.aria-label]="'Delete address'"
+                          aria-label="Delete address"
                           (click)="removeAddress(a.addressId)">
-
                           <i class="bi bi-trash3"></i>
-
                         </button>
 
                       </div>
-
                     </div>
-
                   </div>
-
                 </div>
-
               } @empty {
-
                 <div class="empty-state">
-
                   <span class="empty-ic">
                     <i class="bi bi-geo-alt"></i>
                   </span>
-
                   <h3>No saved address</h3>
-
                   <p class="mb-0">
                     Add one and it will be ready at checkout.
                   </p>
-
                 </div>
-
               }
-
             }
-
           </div>
 
-          <!-- Add / Edit address -->
+          <!-- ADD / EDIT ADDRESS -->
           <div class="col-lg-6">
 
             <form
@@ -524,101 +457,68 @@
               <div class="row g-3">
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-name">
-                    Full name *
-                  </label>
-
+                  <label class="lbl" for="ad-name">Full name *</label>
                   <input
                     id="ad-name"
                     class="field"
                     name="fullName"
                     [(ngModel)]="newAddress.fullName"
                     autocomplete="name">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-mobile">
-                    Mobile number *
-                  </label>
-
+                  <label class="lbl" for="ad-mobile">Mobile number *</label>
                   <input
                     id="ad-mobile"
+                    type="tel"
                     class="field"
                     name="mobileNumber"
                     [(ngModel)]="newAddress.mobileNumber"
                     inputmode="numeric"
                     maxlength="10"
                     autocomplete="tel">
-
                 </div>
 
                 <div class="col-12">
-
-                  <label class="lbl" for="ad-line1">
-                    Address line 1 *
-                  </label>
-
+                  <label class="lbl" for="ad-line1">Address line 1 *</label>
                   <input
                     id="ad-line1"
                     class="field"
                     name="addressLine1"
                     [(ngModel)]="newAddress.addressLine1"
                     placeholder="House no, street, area">
-
                 </div>
 
                 <div class="col-12">
-
-                  <label class="lbl" for="ad-line2">
-                    Address line 2
-                  </label>
-
+                  <label class="lbl" for="ad-line2">Address line 2</label>
                   <input
                     id="ad-line2"
                     class="field"
                     name="addressLine2"
                     [(ngModel)]="newAddress.addressLine2"
                     placeholder="Apartment, building, locality">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-city">
-                    City *
-                  </label>
-
+                  <label class="lbl" for="ad-city">City *</label>
                   <input
                     id="ad-city"
                     class="field"
                     name="city"
                     [(ngModel)]="newAddress.city">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-state">
-                    State *
-                  </label>
-
+                  <label class="lbl" for="ad-state">State *</label>
                   <input
                     id="ad-state"
                     class="field"
                     name="state"
                     [(ngModel)]="newAddress.state">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-pin">
-                    Pincode *
-                  </label>
-
+                  <label class="lbl" for="ad-pin">Pincode *</label>
                   <input
                     id="ad-pin"
                     class="field"
@@ -626,63 +526,45 @@
                     [(ngModel)]="newAddress.pincode"
                     inputmode="numeric"
                     maxlength="6">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-landmark">
-                    Landmark
-                  </label>
-
+                  <label class="lbl" for="ad-landmark">Landmark</label>
                   <input
                     id="ad-landmark"
                     class="field"
                     name="landmark"
                     [(ngModel)]="newAddress.landmark"
                     placeholder="Nearby landmark">
-
                 </div>
 
                 <div class="col-md-6">
-
-                  <label class="lbl" for="ad-type">
-                    Address type
-                  </label>
-
+                  <label class="lbl" for="ad-type">Address type</label>
                   <select
                     id="ad-type"
                     class="field"
                     name="addressType"
                     [(ngModel)]="newAddress.addressType">
-
                     <option value="Home">Home</option>
                     <option value="Work">Work</option>
                     <option value="Other">Other</option>
-
                   </select>
-
                 </div>
 
                 <div class="col-12">
-
                   <label class="d-flex align-items-center gap-2">
                     <input
                       type="checkbox"
                       name="isDefault"
                       [(ngModel)]="newAddress.isDefault">
-
                     <span>Set as my default delivery address</span>
                   </label>
-
                 </div>
 
               </div>
 
               @if (addressError) {
-                <p class="field-error mt-3">
-                  {{ addressError }}
-                </p>
+                <p class="field-error mt-3">{{ addressError }}</p>
               }
 
               <div class="d-flex flex-wrap gap-2 mt-4">
@@ -692,20 +574,13 @@
                   class="btn-red"
                   [disabled]="addressSaving()">
 
-                  <i
-                    class="bi"
-                    [class.bi-check2-circle]="!addressSaving()"
-                    [class.bi-hourglass-split]="addressSaving()">
-                  </i>
-
-                  {{
-                    addressSaving()
-                      ? 'Saving...'
-                      : editingAddressId
-                        ? 'Update address'
-                        : 'Save address'
-                  }}
-
+                  @if (addressSaving()) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Saving...
+                  } @else {
+                    <i class="bi bi-check2-circle"></i>
+                    {{ editingAddressId ? 'Update address' : 'Save address' }}
+                  }
                 </button>
 
                 @if (editingAddressId) {
@@ -713,22 +588,15 @@
                     type="button"
                     class="btn-line"
                     (click)="cancelAddressEdit()">
-
                     Cancel edit
-
                   </button>
                 }
 
               </div>
-
             </form>
-
           </div>
-
         </div>
       }
-
     }
-
   </div>
 </section>

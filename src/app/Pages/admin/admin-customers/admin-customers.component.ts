@@ -1,5 +1,4 @@
-
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MyServiceService } from '../../../Common-Service/my-service.service';
@@ -25,6 +24,60 @@ export class AdminCustomersComponent implements OnInit {
 
   error = signal('');
   success = signal('');
+
+  // ---------- Pagination (10 customers per page) ----------
+  page = signal(1);
+  readonly pageSize = 10;
+
+  /** current page, clamped so it is always valid after search/refresh */
+  safePage = computed(() => {
+    const last = Math.max(1, Math.ceil(this.customers().length / this.pageSize));
+    return Math.min(this.page(), last);
+  });
+
+  /** the 10 customers shown on the current page */
+  pagedCustomers = computed(() => {
+    const start = (this.safePage() - 1) * this.pageSize;
+    return this.customers().slice(start, start + this.pageSize);
+  });
+
+  onPageChange(p: number): void {
+    this.page.set(p);
+  }
+
+  // ---------- Custom pagination helpers ----------
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.customers().length / this.pageSize));
+  }
+
+  get rangeFrom(): number {
+    return this.customers().length ? (this.safePage() - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeTo(): number {
+    return Math.min(this.safePage() * this.pageSize, this.customers().length);
+  }
+
+  /** page numbers to show; 0 means an ellipsis (…) */
+  get pageNumbers(): number[] {
+    const last = this.totalPages;
+    const cur = this.safePage();
+
+    if (last <= 7) {
+      return Array.from({ length: last }, (_, i) => i + 1);
+    }
+
+    const pages: number[] = [1];
+    const start = Math.max(2, cur - 1);
+    const end = Math.min(last - 1, cur + 1);
+
+    if (start > 2) pages.push(0);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < last - 1) pages.push(0);
+
+    pages.push(last);
+    return pages;
+  }
 
   ngOnInit(): void {
     this.loadCustomers();
@@ -55,6 +108,7 @@ export class AdminCustomersComponent implements OnInit {
   }
 
   searchCustomers(): void {
+    this.page.set(1);
     this.loadCustomers();
   }
 

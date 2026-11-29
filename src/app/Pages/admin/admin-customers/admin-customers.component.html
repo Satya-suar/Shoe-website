@@ -1,7 +1,6 @@
-
 <div class="page-header">
   <div>
-    <span class="eyebrow">CUSTOMER MANAGEMENT</span>
+    <span class="eyebrow">Customer management</span>
     <h1>Customers</h1>
     <p>View customer accounts, addresses and order history.</p>
   </div>
@@ -17,10 +16,10 @@
 
 <div class="summary-card">
   <div>
-    <span>TOTAL CUSTOMERS</span>
+    <span>Total customers</span>
     <h2>{{ customers().length }}</h2>
   </div>
-  <div class="summary-icon">♙</div>
+  <div class="summary-icon"><i class="bi bi-people"></i></div>
 </div>
 
 <section class="panel">
@@ -32,7 +31,7 @@
     </div>
 
     <button type="button" class="refresh-button" (click)="loadCustomers()">
-      Refresh
+      <i class="bi bi-arrow-clockwise"></i> Refresh
     </button>
   </div>
 
@@ -48,25 +47,25 @@
   </form>
 
   @if (loading()) {
-    <div class="empty-state">Loading customers...</div>
+    <div class="loader-wrap"><div class="dot-spinner" role="status" aria-label="Loading"></div><p>Loading customers...</p></div>
   } @else {
 
     <div class="table-responsive">
       <table>
         <thead>
           <tr>
-            <th>CUSTOMER</th>
-            <th>MOBILE</th>
-            <th>ADDRESSES</th>
-            <th>ORDERS</th>
-            <th>JOINED</th>
-            <th>STATUS</th>
-            <th>ACTION</th>
+            <th>Customer</th>
+            <th>Mobile</th>
+            <th>Addresses</th>
+            <th>Orders</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
         </thead>
 
         <tbody>
-          @for (customer of customers(); track customer.customerId) {
+          @for (customer of pagedCustomers(); track customer.customerId) {
             <tr>
               <td>
                 <div class="customer-cell">
@@ -102,7 +101,7 @@
                   class="view-button"
                   (click)="viewCustomer(customer.customerId)"
                 >
-                  View
+                  <i class="bi bi-eye"></i> View
                 </button>
               </td>
             </tr>
@@ -117,14 +116,38 @@
       </table>
     </div>
 
-    <div class="table-footer">
-      Showing {{ customers().length }} customers
+    @if (customers().length > 0) {
+    <nav class="pager" aria-label="Pagination">
+    <span class="pager-info">
+      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ customers().length }}</strong>
+    </span>
+
+    <div class="pager-controls">
+      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+        [disabled]="safePage() <= 1" (click)="onPageChange(safePage() - 1)">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      @for (p of pageNumbers; track $index) {
+        @if (p === 0) {
+          <span class="pager-dots">…</span>
+        } @else {
+          <button type="button" class="pager-btn" [class.active]="p === safePage()" [attr.aria-current]="p === safePage() ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+        }
+      }
+
+      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+        [disabled]="safePage() >= totalPages" (click)="onPageChange(safePage() + 1)">
+        <i class="bi bi-chevron-right"></i>
+      </button>
     </div>
+  </nav>
+    }
   }
 </section>
 
 @if (detailsLoading()) {
-  <div class="details-loading">Loading customer details...</div>
+  <div class="details-loading"><span class="dot-spinner sm" role="status" aria-label="Loading"></span> Loading customer details...</div>
 }
 
 @if (selectedCustomer(); as customer) {
@@ -137,7 +160,7 @@
 
       <div class="details-header">
         <div>
-          <span class="eyebrow">CUSTOMER PROFILE</span>
+          <span class="eyebrow">Customer profile</span>
           <h2>{{ customer.fullName }}</h2>
           <p>{{ customer.email }}</p>
         </div>
@@ -145,6 +168,7 @@
         <button
           type="button"
           class="close-button"
+          aria-label="Close"
           (click)="closeDetails()"
         >
           ×
@@ -163,12 +187,12 @@
         </div>
 
         <div>
-          <span>Total Orders</span>
+          <span>Total orders</span>
           <strong>{{ customer.orders?.length || 0 }}</strong>
         </div>
 
         <div>
-          <span>Account Status</span>
+          <span>Account status</span>
           <strong>{{ customer.isActive ? 'Active' : 'Inactive' }}</strong>
         </div>
       </div>
@@ -185,8 +209,8 @@
             statusUpdating()
               ? 'Updating...'
               : customer.isActive
-                ? 'Deactivate Customer'
-                : 'Activate Customer'
+                ? 'Deactivate customer'
+                : 'Activate customer'
           }}
         </button>
       </div>
@@ -276,6 +300,7 @@
 
             @if (order.canViewInvoice) {
               <div class="invoice-note">
+                <i class="bi bi-check-circle-fill"></i>
                 Invoice eligible — this order is completed.
               </div>
             }

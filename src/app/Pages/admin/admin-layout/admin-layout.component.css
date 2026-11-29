@@ -1,3 +1,4 @@
+/* ===== Admin shell: Black · Oxblood · Ivory (matches storefront) ===== */
 
 :host {
   display: block;
@@ -8,92 +9,186 @@
   box-sizing: border-box;
 }
 
+/* Theme tokens. Child pages (router-outlet) inherit these. */
 .admin-shell {
+  --bg: #08080a;
+  --panel: #131115;
+  --panel-2: #1a171c;
+  --line: rgba(245, 239, 230, 0.12);
+  --line-2: rgba(245, 239, 230, 0.22);
+  --ivory: #f5efe6;
+  --ink-soft: #cfc8bd;
+  --muted: rgba(245, 239, 230, 0.55);
+  --crimson: #b3121f;
+  --crimson-bright: #d71f2d;
+  --crimson-soft: rgba(179, 18, 31, 0.16);
+  --ok: #4cc38a;
+  --warn: #e3a838;
+  --info: #62a6f5;
+  --violet: #a98cf2;
+  --font-display: 'Playfair Display', Georgia, serif;
+
   min-height: 100vh;
-  background: #f5f6f8;
-  color: #202735;
-  font-family: Inter, Arial, sans-serif;
+  color: var(--ivory);
+  color-scheme: dark;
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+  background:
+    radial-gradient(60% 45% at 100% 0%, rgba(179, 18, 31, 0.16), transparent 70%),
+    radial-gradient(45% 40% at 0% 100%, rgba(58, 10, 16, 0.55), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
 }
 
+/* ---------- Sidebar ---------- */
 .admin-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 1000;
-  width: 260px;
-  background: #111c2d;
-  color: #fff;
+  width: 264px;
   display: flex;
   flex-direction: column;
-  padding: 27px 19px 20px;
+  padding: 26px 18px 20px;
+  background: linear-gradient(180deg, #100e11, #070608);
+  border-right: 1px solid var(--line);
+}
+
+.admin-sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--crimson-bright) 50%, transparent);
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .brand-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: #fff;
+  gap: 13px;
+  padding: 0 6px 30px;
+  color: var(--ivory);
   text-decoration: none;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  padding: 0 7px 35px;
-}
-
-.brand-logo small {
-  display: block;
-  color: #8e9bad;
-  font-size: 9px;
-  letter-spacing: 2.3px;
-  margin-top: 5px;
-  font-weight: 500;
 }
 
 .brand-icon {
-  width: 43px;
-  height: 43px;
-  border: 1px solid #c5a46d;
-  color: #d5b77e;
+  position: relative;
   display: grid;
   place-items: center;
-  font-family: Georgia, serif;
-  font-size: 28px;
+  overflow: hidden;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(245, 239, 230, 0.35);
+  border-radius: 2px;
+  background: linear-gradient(145deg, #d71f2d, #8f0e19);
+  outline: 1px solid rgba(215, 31, 45, 0.5);
+  outline-offset: 3px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.brand-icon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: shine 6s ease-in-out 1s infinite;
+}
+
+@keyframes shine {
+  0% { left: -80%; }
+  25%, 100% { left: 160%; }
+}
+
+.brand-text {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.brand-text em {
+  color: var(--crimson-bright);
+}
+
+.brand-text small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-family: Inter, sans-serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
 }
 
 .sidebar-label {
-  color: #77869b;
-  font-size: 10px;
+  padding: 0 10px 12px;
+  color: var(--muted);
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 1.8px;
-  padding: 0 11px 13px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
 }
 
 .sidebar-nav {
   display: grid;
-  gap: 7px;
+  gap: 4px;
 }
 
 .sidebar-nav a {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 13px 12px;
-  border-radius: 7px;
-  color: #b8c2d0;
-  font-size: 13px;
+  gap: 14px;
+  padding: 12px 12px;
+  border-radius: 2px;
+  color: rgba(245, 239, 230, 0.66);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-decoration: none;
-  transition: .2s ease;
+  text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease, padding 0.2s ease;
 }
 
-.sidebar-nav a:hover,
+.sidebar-nav a:hover {
+  padding-left: 16px;
+  background: rgba(245, 239, 230, 0.04);
+  color: var(--ivory);
+}
+
 .sidebar-nav a.active {
-  background: #26364d;
-  color: #e2c28b;
+  background: linear-gradient(90deg, rgba(179, 18, 31, 0.32), rgba(179, 18, 31, 0.04));
+  box-shadow: inset 2px 0 0 var(--crimson-bright);
+  color: var(--ivory);
 }
 
 .nav-icon {
   width: 22px;
-  font-size: 19px;
+  font-size: 1.05rem;
   text-align: center;
+}
+
+.sidebar-nav a.active .nav-icon,
+.sidebar-nav a:hover .nav-icon {
+  color: var(--crimson-bright);
+}
+
+.sidebar-nav a:focus-visible,
+.logout-button:focus-visible,
+.menu-toggle:focus-visible,
+.store-link:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 2px;
 }
 
 .sidebar-bottom {
@@ -103,21 +198,29 @@
 .admin-profile {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 17px 5px;
-  border-top: 1px solid #2a394d;
+  gap: 12px;
+  padding: 18px 4px;
+  border-top: 1px solid var(--line);
 }
 
 .profile-avatar,
 .topbar-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #d8bd8d;
-  color: #172235;
-  font-weight: 800;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(245, 239, 230, 0.4);
+  border-radius: 50%;
+  background: var(--ivory);
+  color: var(--crimson);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.topbar-avatar {
+  width: 36px;
+  height: 36px;
 }
 
 .profile-info {
@@ -130,139 +233,361 @@
 }
 
 .profile-info strong {
-  font-size: 12px;
+  max-width: 165px;
   overflow: hidden;
+  font-size: 0.82rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 165px;
 }
 
 .profile-info small {
-  color: #9eacbd;
   margin-top: 4px;
-  font-size: 11px;
+  color: var(--crimson-bright);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
 }
 
 .logout-button {
   width: 100%;
-  border: 1px solid #3a485b;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
   background: transparent;
-  color: #d0d8e3;
-  border-radius: 6px;
-  padding: 11px;
-  cursor: pointer;
+  color: var(--ivory);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
   text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease;
 }
 
 .logout-button:hover {
-  background: #26364d;
+  border-color: var(--crimson-bright);
+  background: var(--crimson);
 }
 
-.logout-button span {
+.logout-button i {
   margin-right: 8px;
 }
 
 .store-link {
   display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 0.74rem;
   text-align: center;
-  margin-top: 15px;
-  color: #aebacc;
-  font-size: 11px;
   text-decoration: none;
+  transition: color 0.2s ease;
 }
 
+.store-link:hover {
+  color: var(--crimson-bright);
+}
+
+/* ---------- Main ---------- */
 .admin-main {
-  margin-left: 260px;
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
+  margin-left: 264px;
 }
 
 .admin-topbar {
-  height: 85px;
-  background: #fff;
-  border-bottom: 1px solid #e9ebef;
+  position: sticky;
+  top: 0;
+  z-index: 900;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 35px;
+  height: 82px;
+  padding: 0 36px;
+  background: rgba(10, 9, 11, 0.82);
+  border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  backdrop-filter: saturate(1.5) blur(14px);
+}
+
+.admin-topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 239, 230, 0.25) 25%, var(--crimson-bright) 50%, rgba(245, 239, 230, 0.25) 75%, transparent);
+  pointer-events: none;
 }
 
 .topbar-eyebrow {
-  color: #9a835c;
-  font-size: 9px;
-  letter-spacing: 2px;
+  color: var(--crimson-bright);
+  font-size: 0.62rem;
   font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
 }
 
 .admin-topbar h2 {
-  font-size: 17px;
   margin: 5px 0 0;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .topbar-right,
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 16px;
 }
 
 .admin-status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  color: #687487;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
 }
 
 .status-dot {
   width: 7px;
   height: 7px;
-  background: #20a477;
   border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgba(76, 195, 138, 0.6);
+  animation: pulse 2.4s ease-out infinite;
 }
 
-.topbar-avatar {
-  width: 35px;
-  height: 35px;
+@keyframes pulse {
+  to { box-shadow: 0 0 0 8px rgba(76, 195, 138, 0); }
 }
 
 .admin-content {
   flex: 1;
-  padding: 30px 35px;
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
+  padding: 32px 36px;
 }
 
 .admin-footer {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 17px 35px;
-  color: #9099a6;
-  font-size: 10px;
-  border-top: 1px solid #e8ebef;
-  background: #fff;
+  padding: 18px 36px;
+  border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
 }
 
 .menu-toggle {
   display: none;
-  border: 0;
-  background: transparent;
-  font-size: 23px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: rgba(245, 239, 230, 0.04);
+  color: var(--ivory);
+  font-size: 1.4rem;
+  line-height: 1;
   cursor: pointer;
 }
 
 .sidebar-overlay {
   display: none;
 }
+/* =====================================================================
+   PASTE AT THE VERY END of the admin layout (shell) CSS file
+   Animations + sidebar/topbar spacing fixes. No visual redesign.
+   ===================================================================== */
 
+@keyframes fadeUp    { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn    { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideRight{ from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes popIn     { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes iconBeat  { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+
+/* ---------- Sidebar spacing ---------- */
+.admin-sidebar {
+  padding: 24px 16px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+  padding: 0 8px 28px;
+}
+
+.sidebar-label {
+  padding: 0 12px 12px;
+}
+
+.sidebar-nav {
+  gap: 6px;
+}
+
+.sidebar-nav a {
+  gap: 14px;
+  padding: 13px 12px;
+  line-height: 1.2;
+  /* hover now moves with transform, so the layout never jumps */
+  transition: background 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+.sidebar-nav a:hover {
+  padding-left: 12px;
+  transform: translateX(4px);
+}
+
+.sidebar-nav a > span:not(.nav-icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 22px;
+  height: 22px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+}
+
+.sidebar-bottom {
+  flex-shrink: 0;
+  padding-top: 20px;
+}
+
+.admin-profile {
+  margin-bottom: 14px;
+  padding: 16px 4px;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+}
+
+.logout-button i {
+  margin-right: 0;
+  transition: transform 0.3s ease;
+}
+
+.store-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.store-link i {
+  transition: transform 0.3s ease;
+}
+
+/* ---------- Topbar spacing ---------- */
+.topbar-left > div,
+.topbar-right > * {
+  min-width: 0;
+}
+
+.menu-toggle i {
+  transition: transform 0.3s ease;
+}
+
+/* ---------- Hover / icon animations ---------- */
+.sidebar-nav a:hover .nav-icon {
+  transform: scale(1.2) rotate(-8deg);
+}
+
+.sidebar-nav a.active .nav-icon {
+  animation: iconBeat 2.8s ease-in-out infinite;
+}
+
+.logout-button:hover i {
+  transform: translateX(4px);
+}
+
+.store-link:hover i {
+  transform: translateX(-4px);
+}
+
+.menu-toggle:hover i {
+  transform: scale(1.2);
+}
+
+.profile-avatar,
+.topbar-avatar {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.profile-avatar:hover,
+.topbar-avatar:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(215, 31, 45, 0.3);
+}
+
+.brand-icon {
+  transition: transform 0.35s ease;
+}
+
+.brand-logo:hover .brand-icon {
+  transform: rotate(-6deg) scale(1.05);
+}
+
+/* ---------- Entrance animations (backwards fill = hover transforms still work) ---------- */
+.brand-logo      { animation: fadeUp 0.6s ease backwards; }
+.sidebar-label   { animation: fadeIn 0.6s ease 0.15s backwards; }
+
+.sidebar-nav a   { animation: slideRight 0.5s ease backwards; animation-delay: var(--d, 0.5s); }
+.sidebar-nav a:nth-child(1) { --d: 0.20s; }
+.sidebar-nav a:nth-child(2) { --d: 0.27s; }
+.sidebar-nav a:nth-child(3) { --d: 0.34s; }
+.sidebar-nav a:nth-child(4) { --d: 0.41s; }
+.sidebar-nav a:nth-child(5) { --d: 0.48s; }
+
+.admin-profile   { animation: fadeUp 0.6s ease 0.5s backwards; }
+.logout-button   { animation: fadeUp 0.6s ease 0.58s backwards; }
+.store-link      { animation: fadeIn 0.6s ease 0.66s backwards; }
+
+.admin-topbar    { animation: slideDown 0.5s ease backwards; }
+.topbar-left h2,
+.topbar-eyebrow  { animation: fadeUp 0.55s ease 0.2s backwards; }
+.admin-status    { animation: popIn 0.5s ease 0.35s backwards; }
+.topbar-avatar   { animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s backwards; }
+.admin-footer    { animation: fadeIn 0.8s ease 0.6s backwards; }
+
+@media (max-width: 900px) {
+  /* sidebar slides in/out itself on mobile; don't fight it with child animation delays */
+  .sidebar-nav a { animation-delay: 0s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .admin-sidebar {
     transform: translateX(-100%);
-    transition: transform .25s ease;
+    transition: transform 0.3s cubic-bezier(0.22, 0.8, 0.22, 1);
   }
 
   .admin-sidebar.sidebar-open {
@@ -270,11 +595,13 @@
   }
 
   .sidebar-overlay {
-    display: block;
     position: fixed;
     inset: 0;
     z-index: 999;
-    background: #0008;
+    display: block;
+    background: rgba(4, 3, 3, 0.65);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
   }
 
   .admin-main {
@@ -282,7 +609,8 @@
   }
 
   .menu-toggle {
-    display: block;
+    display: grid;
+    place-items: center;
   }
 
   .admin-content {
@@ -307,4 +635,23 @@
     flex-direction: column;
     padding: 15px 20px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-icon::after,
+  .status-dot {
+    animation: none;
+  }
+
+  .admin-sidebar,
+  .sidebar-nav a {
+    transition: none;
+  }
+}
+
+/* ---------- Neutralise storefront global heading styles ---------- */
+h1, h2, h3, h4 {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: normal;
 }

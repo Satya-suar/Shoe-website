@@ -1,4 +1,3 @@
-
 <div class="admin-shell">
 
   @if (menuOpen()) {
@@ -8,11 +7,14 @@
   <aside class="admin-sidebar" [class.sidebar-open]="menuOpen()">
 
     <a routerLink="/admin" class="brand-logo" (click)="closeMenu()">
-      <span class="brand-icon">L</span>
-      <span>LUXEKART<small>ADMINISTRATION</small></span>
+      <span class="brand-icon">LK</span>
+      <span class="brand-text">
+        Luxe<em>Kart</em>
+        <small>Administration</small>
+      </span>
     </a>
 
-    <div class="sidebar-label">WORKSPACE</div>
+    <div class="sidebar-label">Workspace</div>
 
     <nav class="sidebar-nav">
 
@@ -20,35 +22,35 @@
          [routerLinkActiveOptions]="{exact:true}"
          routerLinkActive="active"
          (click)="closeMenu()">
-        <span class="nav-icon">▦</span>
+        <i class="bi bi-grid-1x2 nav-icon"></i>
         <span>Dashboard</span>
       </a>
 
       <a routerLink="/admin/products"
          routerLinkActive="active"
          (click)="closeMenu()">
-        <span class="nav-icon">▣</span>
+        <i class="bi bi-box-seam nav-icon"></i>
         <span>Products</span>
       </a>
 
       <a routerLink="/admin/orders"
          routerLinkActive="active"
          (click)="closeMenu()">
-        <span class="nav-icon">▤</span>
+        <i class="bi bi-receipt nav-icon"></i>
         <span>Orders</span>
       </a>
 
       <a routerLink="/admin/customers"
          routerLinkActive="active"
          (click)="closeMenu()">
-        <span class="nav-icon">♙</span>
+        <i class="bi bi-people nav-icon"></i>
         <span>Customers</span>
       </a>
 
       <a routerLink="/admin/brands"
          routerLinkActive="active"
          (click)="closeMenu()">
-        <span class="nav-icon">◇</span>
+        <i class="bi bi-gem nav-icon"></i>
         <span>Brands</span>
       </a>
 
@@ -68,11 +70,11 @@
       </div>
 
       <button class="logout-button" (click)="logout()">
-        <span>↪</span> Sign out
+        <i class="bi bi-box-arrow-right"></i> Sign out
       </button>
 
       <a routerLink="/" class="store-link">
-        ← Back to storefront
+        <i class="bi bi-arrow-left"></i> Back to storefront
       </a>
 
     </div>
@@ -85,12 +87,12 @@
 
       <div class="topbar-left">
 
-        <button class="menu-toggle" (click)="toggleMenu()">
-          ☰
+        <button class="menu-toggle" (click)="toggleMenu()" aria-label="Open menu">
+          <i class="bi bi-list"></i>
         </button>
 
         <div>
-          <span class="topbar-eyebrow">LUXEKART MANAGEMENT</span>
+          <span class="topbar-eyebrow">LuxeKart management</span>
           <h2>Admin Workspace</h2>
         </div>
 

@@ -1,12 +1,31 @@
 
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
+
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { CartService } from '../../Common-Service/cart.service';
-import { ProfileService, UserProfile } from '../../Common-Service/profile.service';
-import { CustomerAddressRequest } from '../../Common-Service/customer-address.service';
+import {
+  ProfileService,
+  UserProfile
+} from '../../Common-Service/profile.service';
+import {
+  CustomerAddress,
+  CustomerAddressRequest
+} from '../../Common-Service/customer-address.service';
 import { WishlistService } from '../../Common-Service/wishlist.service';
 import { ToastService } from '../../Common-Service/toast.service';
 import { AuthService } from '../../Common-Service/auth.service';
@@ -15,11 +34,13 @@ type View = 'home' | 'edit' | 'address';
 
 @Component({
   selector: 'app-profile',
+  standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
+
   user = inject(ProfileService);
   cart = inject(CartService);
   wishlist = inject(WishlistService);
@@ -29,6 +50,12 @@ export class ProfileComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private location = inject(Location);
+
+  private routeSubscription?: Subscription;
+
+  // ==========================================
+  // PAGE STATE
+  // ==========================================
 
   view = signal<View>('home');
 
@@ -42,18 +69,36 @@ export class ProfileComponent implements OnInit {
     return titles[this.view()];
   });
 
+  // ==========================================
+  // LOADING STATES
+  // ==========================================
+
+  profileLoading = signal(false);
+  profileSaving = signal(false);
+  photoUploading = signal(false);
   photoError = signal('');
+
   addressLoading = signal(false);
   addressSaving = signal(false);
+
+  // ==========================================
+  // PROFILE FORM
+  // ==========================================
 
   draft: UserProfile = { ...this.user.profile() };
   formError = '';
 
+  // ==========================================
+  // ADDRESS FORM
+  // ==========================================
+
   editingAddressId: number | null = null;
-
   newAddress: CustomerAddressRequest = this.emptyAddress();
-
   addressError = '';
+
+  // ==========================================
+  // QUICK LINKS
+  // ==========================================
 
   tiles = [
     { label: 'My orders', icon: 'bi-box2', link: '/orders', params: {} },
@@ -64,15 +109,22 @@ export class ProfileComponent implements OnInit {
     { label: 'Help center', icon: 'bi-headset', link: '/help-center', params: {} }
   ];
 
+  // ==========================================
+  // CONSTRUCTOR
+  // ==========================================
+
   constructor() {
-    this.route.queryParamMap.subscribe(params => {
+    this.routeSubscription = this.route.queryParamMap.subscribe(params => {
+
       if (params.get('edit')) {
         this.draft = { ...this.user.profile() };
         this.formError = '';
         this.view.set('edit');
+
       } else if (params.get('tab') === 'address') {
         this.view.set('address');
         this.loadAddresses();
+
       } else {
         this.view.set('home');
       }
@@ -80,8 +132,40 @@ export class ProfileComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadProfile();
     this.loadAddresses();
   }
+
+  ngOnDestroy(): void {
+    this.routeSubscription?.unsubscribe();
+  }
+
+  // ==========================================
+  // LOAD PROFILE
+  // ==========================================
+
+  loadProfile(): void {
+    this.profileLoading.set(true);
+
+    this.user.loadProfile().subscribe({
+      next: profile => {
+        this.profileLoading.set(false);
+        this.draft = { ...profile };
+      },
+      error: error => {
+        console.error('Profile loading failed:', error);
+        this.profileLoading.set(false);
+
+        this.showNotice(
+          error?.error?.message || 'Unable to load your profile.'
+        );
+      }
+    });
+  }
+
+  // ==========================================
+  // EMPTY ADDRESS
+  // ==========================================
 
   private emptyAddress(): CustomerAddressRequest {
     return {
@@ -98,18 +182,30 @@ export class ProfileComponent implements OnInit {
     };
   }
 
+  // ==========================================
+  // LOAD ADDRESSES
+  // ==========================================
+
   loadAddresses(): void {
     this.addressLoading.set(true);
 
     this.user.loadAddresses().subscribe({
-      next: () => this.addressLoading.set(false),
-      error: error => {
-        console.error('Unable to load addresses:', error);
+      next: () => {
         this.addressLoading.set(false);
-        this.showNotice('Unable to load saved addresses');
+      },
+      error: error => {
+        console.error('Address loading failed:', error);
+        this.addressLoading.set(false);
+        this.showNotice(
+          error?.error?.message || 'Unable to load saved addresses.'
+        );
       }
     });
   }
+
+  // ==========================================
+  // BACK
+  // ==========================================
 
   goBack(): void {
     if (this.view() !== 'home') {
@@ -121,7 +217,10 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  // ---------- Photo ----------
+  // ==========================================
+  // UPLOAD / CHANGE PROFILE PHOTO
+  // ==========================================
+
   onPhotoPicked(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -130,8 +229,16 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    if (!file.type.startsWith('image/')) {
-      this.photoError.set('Choose an image file (JPG, PNG or WebP).');
+    this.photoError.set('');
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      this.photoError.set('Choose a JPG, PNG or WebP image.');
       input.value = '';
       return;
     }
@@ -142,33 +249,69 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    this.photoError.set('');
+    this.photoUploading.set(true);
 
-    const reader = new FileReader();
+    this.user.uploadProfileImage(file).subscribe({
+      next: profile => {
+        this.photoUploading.set(false);
+        this.photoError.set('');
+        this.draft = { ...profile };
 
-    reader.onload = () => {
-      this.user.update({
-        ...this.user.profile(),
-        image: reader.result as string
-      });
+        this.showNotice('Profile photo uploaded successfully.');
+        input.value = '';
+      },
+      error: error => {
+        console.error('Photo upload failed:', error);
+        this.photoUploading.set(false);
 
-      this.showNotice('Photo updated');
-    };
+        this.photoError.set(
+          error?.error?.message ||
+          'Unable to upload your photo. Please try again.'
+        );
 
-    reader.readAsDataURL(file);
-    input.value = '';
+        input.value = '';
+      }
+    });
   }
+
+  // ==========================================
+  // REMOVE PROFILE PHOTO
+  // ==========================================
 
   removePhoto(): void {
-    this.user.update({
-      ...this.user.profile(),
-      image: ''
-    });
+    if (!this.user.profile().image || this.photoUploading()) {
+      return;
+    }
 
-    this.showNotice('Photo removed');
+    if (!window.confirm('Are you sure you want to remove your profile photo?')) {
+      return;
+    }
+
+    this.photoError.set('');
+    this.photoUploading.set(true);
+
+    this.user.removeProfileImage().subscribe({
+      next: profile => {
+        this.photoUploading.set(false);
+        this.draft = { ...profile };
+        this.showNotice('Profile photo removed successfully.');
+      },
+      error: error => {
+        console.error('Photo removal failed:', error);
+        this.photoUploading.set(false);
+
+        this.photoError.set(
+          error?.error?.message ||
+          'Unable to remove your profile photo.'
+        );
+      }
+    });
   }
 
-  // ---------- Edit profile ----------
+  // ==========================================
+  // SAVE PROFILE
+  // ==========================================
+
   saveProfile(): void {
     const name = this.draft.name.trim();
     const email = this.draft.email.trim();
@@ -179,29 +322,54 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email) {
+      this.formError = 'Enter your email address.';
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       this.formError = 'Enter a valid email address.';
       return;
     }
 
     if (phone && !/^\d{10}$/.test(phone)) {
-      this.formError = 'Enter a 10-digit phone number.';
+      this.formError = 'Enter a valid 10-digit phone number.';
       return;
     }
 
-    this.user.update({
+    const request: UserProfile = {
       ...this.user.profile(),
       name,
       email,
       phone
-    });
+    };
 
     this.formError = '';
-    this.router.navigate(['/profile']);
-    this.showNotice('Profile updated on this device');
+    this.profileSaving.set(true);
+
+    this.user.updateProfile(request).subscribe({
+      next: profile => {
+        this.profileSaving.set(false);
+        this.draft = { ...profile };
+
+        this.router.navigate(['/profile']);
+        this.showNotice('Profile updated successfully.');
+      },
+      error: error => {
+        console.error('Profile update failed:', error);
+        this.profileSaving.set(false);
+
+        this.formError =
+          error?.error?.message ||
+          'Unable to update your profile. Please try again.';
+      }
+    });
   }
 
-  // ---------- Add / edit address ----------
+  // ==========================================
+  // ADD / UPDATE ADDRESS
+  // ==========================================
+
   submitAddress(): void {
     const address = this.newAddress;
 
@@ -243,21 +411,38 @@ export class ProfileComponent implements OnInit {
 
     const editing = this.editingAddressId !== null;
 
-const request$ = editing
-  ? this.user.updateAddress(this.editingAddressId!, request)
-  : this.user.addAddress(request);
+    const request$ = editing
+      ? this.user.updateAddress(this.editingAddressId!, request)
+      : this.user.addAddress(request);
 
-request$.subscribe({
-  next: () => {
-    this.addressSaving.set(false);
-    this.cancelAddressEdit();
-    this.loadAddresses();
-    this.showNotice(editing ? 'Address updated' : 'Address saved');
-  },
+    request$.subscribe({
+      next: () => {
+        this.addressSaving.set(false);
+        this.cancelAddressEdit();
+        this.loadAddresses();
+
+        this.showNotice(
+          editing
+            ? 'Address updated successfully.'
+            : 'Address saved successfully.'
+        );
+      },
+      error: error => {
+        console.error('Address saving failed:', error);
+        this.addressSaving.set(false);
+
+        this.addressError =
+          error?.error?.message ||
+          'Unable to save address. Please try again.';
+      }
     });
   }
 
-  editAddress(address: any): void {
+  // ==========================================
+  // EDIT ADDRESS
+  // ==========================================
+
+  editAddress(address: CustomerAddress): void {
     this.editingAddressId = address.addressId;
 
     this.newAddress = {
@@ -282,6 +467,10 @@ request$.subscribe({
     this.addressError = '';
   }
 
+  // ==========================================
+  // DELETE ADDRESS
+  // ==========================================
+
   removeAddress(id: number): void {
     if (!window.confirm('Are you sure you want to delete this address?')) {
       return;
@@ -290,33 +479,42 @@ request$.subscribe({
     this.user.removeAddress(id).subscribe({
       next: () => {
         this.loadAddresses();
-        this.showNotice('Address removed');
+        this.showNotice('Address removed successfully.');
       },
       error: error => {
         console.error('Address deletion failed:', error);
-        this.showNotice('Unable to delete address');
+        this.showNotice(
+          error?.error?.message || 'Unable to delete address.'
+        );
       }
     });
   }
+
+  // ==========================================
+  // SET DEFAULT ADDRESS
+  // ==========================================
 
   setDefaultAddress(id: number): void {
     this.user.setDefaultAddress(id).subscribe({
       next: () => {
         this.loadAddresses();
-        this.showNotice('Default address updated');
+        this.showNotice('Default address updated successfully.');
       },
       error: error => {
         console.error('Default address update failed:', error);
-        this.showNotice('Unable to update default address');
+        this.showNotice(
+          error?.error?.message || 'Unable to update default address.'
+        );
       }
     });
   }
 
-  // ---------- Logout ----------
-  logout(): void {
-    const ok = window.confirm('Log out of ShoeKart?');
+  // ==========================================
+  // LOGOUT
+  // ==========================================
 
-    if (!ok) {
+  logout(): void {
+    if (!window.confirm('Log out of LuxeKart?')) {
       return;
     }
 
@@ -324,6 +522,10 @@ request$.subscribe({
     this.user.reset();
     this.router.navigate(['/']);
   }
+
+  // ==========================================
+  // TOAST
+  // ==========================================
 
   private showNotice(message: string): void {
     this.toast.show(message);

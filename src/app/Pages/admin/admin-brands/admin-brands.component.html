@@ -1,7 +1,6 @@
-
 <div class="page-header">
   <div>
-    <span class="eyebrow">CATALOGUE MANAGEMENT</span>
+    <span class="eyebrow">Catalogue management</span>
     <h1>Brands</h1>
     <p>Manage the brands available in your LuxeKart store.</p>
   </div>
@@ -52,7 +51,7 @@
       }
 
       <button class="primary-button" type="submit" [disabled]="saving()">
-        {{ saving() ? 'Adding Brand...' : 'Add Brand' }}
+        {{ saving() ? 'Adding brand...' : 'Add brand' }}
       </button>
 
     </form>
@@ -67,25 +66,29 @@
       </div>
 
       <button type="button" class="refresh-button" (click)="loadBrands()">
-        Refresh
+        <i class="bi bi-arrow-clockwise"></i> Refresh
       </button>
     </div>
 
-    <input
-      class="search-input"
-      type="search"
-      placeholder="Search brands..."
-      [(ngModel)]="searchText"
-      name="searchText"
-    />
+    <div class="search-wrap">
+      <i class="bi bi-search"></i>
+      <input
+        class="search-input"
+        type="search"
+        placeholder="Search brands..."
+        [(ngModel)]="searchText"
+        (ngModelChange)="onSearchChange()"
+        name="searchText"
+      />
+    </div>
 
     @if (loading()) {
-      <div class="empty-state">Loading brands...</div>
+      <div class="loader-wrap"><div class="dot-spinner" role="status" aria-label="Loading"></div><p>Loading brands...</p></div>
     } @else {
 
       <div class="brand-grid">
 
-        @for (brand of filteredBrands; track brand.brandId) {
+        @for (brand of pagedBrands; track brand.brandId) {
           <div class="brand-card">
             <div class="brand-logo">
               <img
@@ -104,6 +107,34 @@
         }
 
       </div>
+
+      @if (filteredBrands.length > 0) {
+    <nav class="pager" aria-label="Pagination">
+    <span class="pager-info">
+      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredBrands.length }}</strong>
+    </span>
+
+    <div class="pager-controls">
+      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+        [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      @for (p of pageNumbers; track $index) {
+        @if (p === 0) {
+          <span class="pager-dots">…</span>
+        } @else {
+          <button type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+        }
+      }
+
+      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+        [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </nav>
+    }
     }
   </section>
 

@@ -1,4 +1,3 @@
-
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +24,10 @@ export class AdminBrandsComponent implements OnInit {
   saving = signal(false);
   error = signal('');
   success = signal('');
+
+  // ---------- Pagination (12 brands per page) ----------
+  page = 1;
+  readonly pageSize = 12;
 
   ngOnInit(): void {
     this.loadBrands();
@@ -61,6 +64,60 @@ export class AdminBrandsComponent implements OnInit {
     return this.brands().filter(brand =>
       brand.brandName?.toLowerCase().includes(search)
     );
+  }
+
+  /** current page, clamped so it is always valid after search/refresh */
+  get safePage(): number {
+    const last = Math.max(1, Math.ceil(this.filteredBrands.length / this.pageSize));
+    return Math.min(this.page, last);
+  }
+
+  /** the 12 brands shown on the current page */
+  get pagedBrands(): any[] {
+    const start = (this.safePage - 1) * this.pageSize;
+    return this.filteredBrands.slice(start, start + this.pageSize);
+  }
+
+  onPageChange(p: number): void {
+    this.page = p;
+  }
+
+  // ---------- Custom pagination helpers ----------
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredBrands.length / this.pageSize));
+  }
+
+  get rangeFrom(): number {
+    return this.filteredBrands.length ? (this.safePage - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeTo(): number {
+    return Math.min(this.safePage * this.pageSize, this.filteredBrands.length);
+  }
+
+  /** page numbers to show; 0 means an ellipsis (…) */
+  get pageNumbers(): number[] {
+    const last = this.totalPages;
+    const cur = this.safePage;
+
+    if (last <= 7) {
+      return Array.from({ length: last }, (_, i) => i + 1);
+    }
+
+    const pages: number[] = [1];
+    const start = Math.max(2, cur - 1);
+    const end = Math.min(last - 1, cur + 1);
+
+    if (start > 2) pages.push(0);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < last - 1) pages.push(0);
+
+    pages.push(last);
+    return pages;
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
   }
 
   onLogoSelected(event: Event): void {

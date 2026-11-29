@@ -1,4 +1,3 @@
-
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -48,6 +47,13 @@ export class AdminProductsComponent implements OnInit {
 
   searchText = '';
   selectedBrand = '';
+
+  // =====================================
+  // PAGINATION (10 products per page)
+  // =====================================
+
+  page = 1;
+  readonly pageSize = 10;
 
   // =====================================
   // EDIT PRODUCT
@@ -141,6 +147,60 @@ export class AdminProductsComponent implements OnInit {
       return matchesSearch && matchesBrand;
 
     });
+  }
+
+  /** current page, clamped so it is always valid after filter/refresh */
+  get safePage(): number {
+    const last = Math.max(1, Math.ceil(this.filteredProducts.length / this.pageSize));
+    return Math.min(this.page, last);
+  }
+
+  /** the 10 products shown on the current page */
+  get pagedProducts(): Product[] {
+    const start = (this.safePage - 1) * this.pageSize;
+    return this.filteredProducts.slice(start, start + this.pageSize);
+  }
+
+  onPageChange(p: number): void {
+    this.page = p;
+  }
+
+  // ---------- Custom pagination helpers ----------
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredProducts.length / this.pageSize));
+  }
+
+  get rangeFrom(): number {
+    return this.filteredProducts.length ? (this.safePage - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeTo(): number {
+    return Math.min(this.safePage * this.pageSize, this.filteredProducts.length);
+  }
+
+  /** page numbers to show; 0 means an ellipsis (…) */
+  get pageNumbers(): number[] {
+    const last = this.totalPages;
+    const cur = this.safePage;
+
+    if (last <= 7) {
+      return Array.from({ length: last }, (_, i) => i + 1);
+    }
+
+    const pages: number[] = [1];
+    const start = Math.max(2, cur - 1);
+    const end = Math.min(last - 1, cur + 1);
+
+    if (start > 2) pages.push(0);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < last - 1) pages.push(0);
+
+    pages.push(last);
+    return pages;
+  }
+
+  onFilterChange(): void {
+    this.page = 1;
   }
 
   // =====================================
@@ -406,6 +466,7 @@ export class AdminProductsComponent implements OnInit {
 
     this.searchText = '';
     this.selectedBrand = '';
+    this.page = 1;
 
   }
 

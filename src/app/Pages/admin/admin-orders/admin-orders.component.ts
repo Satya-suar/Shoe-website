@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +12,7 @@ import { MyServiceService } from '../../../Common-Service/my-service.service';
 })
 export class AdminOrdersComponent implements OnInit {
 
-public service = inject(MyServiceService);
+  public service = inject(MyServiceService);
 
   orders: any[] = [];
   filteredOrders: any[] = [];
@@ -30,6 +29,10 @@ public service = inject(MyServiceService);
   errorMessage = '';
   successMessage = '';
 
+  // ---------- Pagination (10 orders per page) ----------
+  page = 1;
+  readonly pageSize = 10;
+
   statuses = [
     'Pending',
     'Confirmed',
@@ -42,6 +45,56 @@ public service = inject(MyServiceService);
 
   ngOnInit(): void {
     this.loadOrders();
+  }
+
+  /** current page, clamped so it is always valid after filter/status changes */
+  get safePage(): number {
+    const last = Math.max(1, Math.ceil(this.filteredOrders.length / this.pageSize));
+    return Math.min(this.page, last);
+  }
+
+  /** the 10 orders shown on the current page */
+  get pagedOrders(): any[] {
+    const start = (this.safePage - 1) * this.pageSize;
+    return this.filteredOrders.slice(start, start + this.pageSize);
+  }
+
+  onPageChange(p: number): void {
+    this.page = p;
+  }
+
+  // ---------- Custom pagination helpers ----------
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredOrders.length / this.pageSize));
+  }
+
+  get rangeFrom(): number {
+    return this.filteredOrders.length ? (this.safePage - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeTo(): number {
+    return Math.min(this.safePage * this.pageSize, this.filteredOrders.length);
+  }
+
+  /** page numbers to show; 0 means an ellipsis (…) */
+  get pageNumbers(): number[] {
+    const last = this.totalPages;
+    const cur = this.safePage;
+
+    if (last <= 7) {
+      return Array.from({ length: last }, (_, i) => i + 1);
+    }
+
+    const pages: number[] = [1];
+    const start = Math.max(2, cur - 1);
+    const end = Math.min(last - 1, cur + 1);
+
+    if (start > 2) pages.push(0);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < last - 1) pages.push(0);
+
+    pages.push(last);
+    return pages;
   }
 
   loadOrders(): void {
@@ -96,10 +149,12 @@ public service = inject(MyServiceService);
   }
 
   onSearchChange(): void {
+    this.page = 1;
     this.applyFilters();
   }
 
   onStatusFilterChange(): void {
+    this.page = 1;
     this.applyFilters();
   }
 

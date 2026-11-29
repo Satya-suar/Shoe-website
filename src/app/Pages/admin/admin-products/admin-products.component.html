@@ -1,18 +1,17 @@
-
 <div class="admin-products-page">
 
   <!-- PAGE HEADER -->
   <div class="page-header">
 
     <div>
-      <span class="eyebrow">LUXEKART ADMINISTRATION</span>
+      <span class="eyebrow">LuxeKart administration</span>
       <h1>Product Management</h1>
       <p>Manage your product catalogue and inventory.</p>
     </div>
 
     <a routerLink="/add-product" class="add-product-btn">
-      <span>+</span>
-      Add New Product
+      <i class="bi bi-plus-lg"></i>
+      Add new product
     </a>
 
   </div>
@@ -34,33 +33,33 @@
   <div class="stats-grid">
 
     <div class="stat-card">
-      <div class="stat-icon navy">▣</div>
+      <div class="stat-icon navy"><i class="bi bi-box-seam"></i></div>
       <div>
-        <span>Total Products</span>
+        <span>Total products</span>
         <h2>{{ totalProducts }}</h2>
       </div>
     </div>
 
     <div class="stat-card">
-      <div class="stat-icon green">✓</div>
+      <div class="stat-icon green"><i class="bi bi-check2-circle"></i></div>
       <div>
-        <span>In Stock</span>
+        <span>In stock</span>
         <h2>{{ inStockProducts }}</h2>
       </div>
     </div>
 
     <div class="stat-card">
-      <div class="stat-icon red">!</div>
+      <div class="stat-icon red"><i class="bi bi-exclamation-octagon"></i></div>
       <div>
-        <span>Out of Stock</span>
+        <span>Out of stock</span>
         <h2>{{ outOfStockProducts }}</h2>
       </div>
     </div>
 
     <div class="stat-card">
-      <div class="stat-icon gold">★</div>
+      <div class="stat-icon gold"><i class="bi bi-star"></i></div>
       <div>
-        <span>Popular Products</span>
+        <span>Popular products</span>
         <h2>{{ popularProducts }}</h2>
       </div>
     </div>
@@ -83,7 +82,7 @@
         (click)="loadProducts()"
         [disabled]="loading()"
       >
-        ↻ Refresh
+        <i class="bi bi-arrow-clockwise"></i> Refresh
       </button>
 
     </div>
@@ -92,22 +91,24 @@
     <div class="filter-row">
 
       <div class="search-box">
-        <span>⌕</span>
+        <i class="bi bi-search"></i>
 
         <input
           type="search"
           placeholder="Search product, brand or product ID..."
           [(ngModel)]="searchText"
+          (ngModelChange)="onFilterChange()"
           name="searchText"
         />
       </div>
 
       <select
         [(ngModel)]="selectedBrand"
+        (ngModelChange)="onFilterChange()"
         name="selectedBrand"
         class="brand-filter"
       >
-        <option value="">All Brands</option>
+        <option value="">All brands</option>
 
         @for (brand of brandList; track brand.brandId) {
           <option [value]="brand.brandId">
@@ -121,7 +122,7 @@
         class="clear-btn"
         (click)="clearFilters()"
       >
-        Clear Filters
+        Clear filters
       </button>
 
     </div>
@@ -129,10 +130,7 @@
     <!-- LOADING -->
     @if (loading()) {
 
-      <div class="loading-state">
-        <div class="loader"></div>
-        <p>Loading products...</p>
-      </div>
+      <div class="loader-wrap"><div class="dot-spinner" role="status" aria-label="Loading"></div><p>Loading products...</p></div>
 
     } @else {
 
@@ -143,21 +141,21 @@
 
           <thead>
             <tr>
-              <th>PRODUCT</th>
-              <th>BRAND</th>
-              <th>SIZE</th>
-              <th>COLOR</th>
-              <th>PRICE</th>
-              <th>STOCK</th>
-              <th>POPULAR</th>
-              <th>ACTION</th>
+              <th>Product</th>
+              <th>Brand</th>
+              <th>Size</th>
+              <th>Color</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Popular</th>
+              <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
 
             @for (
-              product of filteredProducts;
+              product of pagedProducts;
               track product.productId
             ) {
 
@@ -214,14 +212,14 @@
                     [class.in-stock]="product.isStock"
                     [class.out-stock]="!product.isStock"
                   >
-                    {{ product.isStock ? 'In Stock' : 'Out of Stock' }}
+                    {{ product.isStock ? 'In stock' : 'Out of stock' }}
                   </span>
                 </td>
 
                 <!-- POPULAR -->
                 <td>
                   @if (product.isPopular) {
-                    <span class="popular-pill">★ Popular</span>
+                    <span class="popular-pill"><i class="bi bi-star-fill"></i> Popular</span>
                   } @else {
                     <span class="not-popular">—</span>
                   }
@@ -234,7 +232,7 @@
                     class="edit-btn"
                     (click)="openEditModal(product)"
                   >
-                    Edit
+                    <i class="bi bi-pencil"></i> Edit
                   </button>
                 </td>
 
@@ -245,8 +243,8 @@
               <tr>
                 <td colspan="8">
                   <div class="empty-state">
-                    <div class="empty-icon">▣</div>
-                    <h3>No Products Found</h3>
+                    <div class="empty-icon"><i class="bi bi-box-seam"></i></div>
+                    <h3>No products found</h3>
                     <p>Try changing your search or brand filter.</p>
                   </div>
                 </td>
@@ -260,11 +258,34 @@
 
       </div>
 
-      <!-- FOOTER -->
-      <div class="table-footer">
-        Showing {{ filteredProducts.length }} of
-        {{ totalProducts }} products
-      </div>
+      <!-- PAGINATION -->
+      @if (filteredProducts.length > 0) {
+    <nav class="pager flush" aria-label="Pagination">
+    <span class="pager-info">
+      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredProducts.length }}</strong>
+    </span>
+
+    <div class="pager-controls">
+      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+        [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      @for (p of pageNumbers; track $index) {
+        @if (p === 0) {
+          <span class="pager-dots">…</span>
+        } @else {
+          <button type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+        }
+      }
+
+      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+        [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </nav>
+    }
 
     }
 
@@ -293,7 +314,7 @@
       <div class="modal-header">
 
         <div>
-          <span class="eyebrow">PRODUCT MANAGEMENT</span>
+          <span class="eyebrow">Product management</span>
           <h2>Edit Product</h2>
           <p>Update the selected product details.</p>
         </div>
@@ -301,6 +322,7 @@
         <button
           type="button"
           class="close-btn"
+          aria-label="Close"
           (click)="closeEditModal()"
         >
           ×
@@ -325,7 +347,7 @@
           </div>
 
           <div class="image-upload-content">
-            <strong>Product Image</strong>
+            <strong>Product image</strong>
             <p>Upload JPG, PNG or WEBP image.</p>
 
             <input
@@ -340,7 +362,7 @@
         <!-- PRODUCT NAME -->
         <div class="form-group">
 
-          <label for="editProductName">Product Name</label>
+          <label for="editProductName">Product name</label>
 
           <input
             id="editProductName"
@@ -423,7 +445,7 @@
             class="save-btn"
             [disabled]="saving()"
           >
-            {{ saving() ? 'Updating...' : 'Save Changes' }}
+            {{ saving() ? 'Saving...' : 'Save changes' }}
           </button>
 
         </div>

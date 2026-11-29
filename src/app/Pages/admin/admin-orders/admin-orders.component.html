@@ -1,9 +1,8 @@
-
 <div class="admin-orders-page">
 
   <div class="page-heading">
     <div>
-      <span class="eyebrow">ADMINISTRATION</span>
+      <span class="eyebrow">Administration</span>
       <h1>Order Management</h1>
       <p>Monitor customer orders, payments and delivery status.</p>
     </div>
@@ -17,13 +16,13 @@
 
   <div class="alert alert-danger" *ngIf="errorMessage">
     {{ errorMessage }}
-    <button type="button" class="alert-close"
+    <button type="button" class="alert-close" aria-label="Dismiss"
             (click)="errorMessage = ''">&times;</button>
   </div>
 
   <div class="alert alert-success" *ngIf="successMessage">
     {{ successMessage }}
-    <button type="button" class="alert-close"
+    <button type="button" class="alert-close" aria-label="Dismiss"
             (click)="successMessage = ''">&times;</button>
   </div>
 
@@ -33,7 +32,7 @@
         <i class="bi bi-bag-check"></i>
       </div>
       <div>
-        <span>Total Orders</span>
+        <span>Total orders</span>
         <h2>{{ totalOrders }}</h2>
       </div>
     </div>
@@ -43,7 +42,7 @@
         <i class="bi bi-hourglass-split"></i>
       </div>
       <div>
-        <span>Pending Orders</span>
+        <span>Pending orders</span>
         <h2>{{ pendingOrders }}</h2>
       </div>
     </div>
@@ -53,7 +52,7 @@
         <i class="bi bi-check2-circle"></i>
       </div>
       <div>
-        <span>Completed / Delivered</span>
+        <span>Completed / delivered</span>
         <h2>{{ completedOrders }}</h2>
       </div>
     </div>
@@ -63,7 +62,7 @@
         <i class="bi bi-currency-rupee"></i>
       </div>
       <div>
-        <span>Completed Revenue</span>
+        <span>Completed revenue</span>
         <h2>{{ formatAmount(totalRevenue) }}</h2>
       </div>
     </div>
@@ -102,8 +101,8 @@
       </select>
     </div>
 
-    <div class="loading-state" *ngIf="loading">
-      <div class="spinner-border" role="status"></div>
+    <div class="loader-wrap" *ngIf="loading">
+      <div class="dot-spinner" role="status" aria-label="Loading"></div>
       <p>Loading orders...</p>
     </div>
 
@@ -132,7 +131,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let order of filteredOrders; trackBy: trackByOrderId">
+          <tr *ngFor="let order of pagedOrders; trackBy: trackByOrderId">
 
             <td>
               <strong class="order-number">
@@ -198,6 +197,30 @@
         </tbody>
       </table>
     </div>
+
+    <nav class="pager flush" aria-label="Pagination" *ngIf="!loading && filteredOrders.length > 0">
+    <span class="pager-info">
+      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredOrders.length }}</strong>
+    </span>
+
+    <div class="pager-controls">
+      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+        [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      <ng-container *ngFor="let p of pageNumbers; let i = index">
+        <span *ngIf="p === 0" class="pager-dots">…</span>
+        <button *ngIf="p !== 0" type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+      </ng-container>
+
+      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+        [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </nav>
+
   </div>
 </div>
 
@@ -211,7 +234,7 @@
 
     <div class="modal-heading">
       <div>
-        <span class="eyebrow">ORDER INFORMATION</span>
+        <span class="eyebrow">Order information</span>
         <h3>
           {{ selectedOrder?.orderNumber || 'Order Details' }}
         </h3>
@@ -219,13 +242,14 @@
 
       <button type="button"
               class="modal-close"
+              aria-label="Close"
               (click)="closeOrderDetails()">
         &times;
       </button>
     </div>
 
-    <div class="modal-loading" *ngIf="detailsLoading">
-      <div class="spinner-border"></div>
+    <div class="loader-wrap" *ngIf="detailsLoading">
+      <div class="dot-spinner" role="status" aria-label="Loading"></div>
       <p>Loading order details...</p>
     </div>
 
@@ -313,7 +337,7 @@
       </div>
 
       <div class="modal-total">
-        <span>Order Total</span>
+        <span>Order total</span>
         <strong>{{ formatAmount(selectedOrder.totalAmount) }}</strong>
       </div>
 

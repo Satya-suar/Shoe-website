@@ -927,6 +927,165 @@ h2 {
   }
 }
 
+/* ============================================================
+   CUSTOM PAGINATION  (append to this page's .css file)
+   ============================================================ */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 4px 4px;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  animation: pagerIn .45s ease backwards;
+}
+
+/* use on edge-to-edge panels (Products, Orders) */
+.pager.flush {
+  padding: 16px 22px;
+  margin-top: 0;
+}
+
+.pager-info {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pager-info strong {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pager-btn {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease,
+              color .2s ease, transform .2s ease;
+}
+
+.pager-btn:hover:not(:disabled):not(.active) {
+  background: var(--panel-2);
+  border-color: var(--crimson-bright);
+  transform: translateY(-1px);
+}
+
+.pager-btn.active {
+  background: var(--crimson);
+  border-color: var(--crimson-bright);
+  color: #fff;
+  cursor: default;
+}
+
+.pager-btn:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.pager-btn:focus-visible {
+  outline: 2px solid var(--crimson-bright);
+  outline-offset: 2px;
+}
+
+.pager-dots {
+  min-width: 26px;
+  text-align: center;
+  color: var(--muted);
+  user-select: none;
+}
+
+@keyframes pagerIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+
+/* ============================================================
+   LOADER  (append to each page's .css: products, orders,
+   customers, brands) - same dot-spinner as the storefront
+   ============================================================ */
+.loader-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 56px 16px;
+  text-align: center;
+}
+
+.loader-wrap p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: .04em;
+  animation: loaderPulse 1.6s ease-in-out infinite;
+}
+
+.dot-spinner {
+  display: inline-block;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--line-2);
+  border-top-color: var(--crimson-bright);
+  border-radius: 50%;
+  animation: loaderSpin .8s linear infinite;
+}
+
+.dot-spinner.sm {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  vertical-align: -3px;
+  margin-right: 8px;
+}
+
+@keyframes loaderSpin { to { transform: rotate(360deg); } }
+
+@keyframes loaderPulse {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-spinner { animation-duration: 1.6s; }
+  .loader-wrap p { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .pager,
+  .pager.flush {
+    flex-direction: column;
+    align-items: center;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager { animation: none; }
+  .pager-btn { transition: none; }
+}
+
 /* ---------- Reduced motion (OS setting, or Settings > Animations off) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

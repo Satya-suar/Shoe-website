@@ -1,19 +1,21 @@
-
 <div class="dashboard-page">
 
   <div class="welcome-section">
     <div>
-      <span class="eyebrow">OVERVIEW</span>
+      <span class="eyebrow">Overview</span>
       <h1>Welcome to LuxeKart</h1>
       <p>Manage your store, products, orders and customers from one place.</p>
     </div>
 
-    <a routerLink="/" class="store-button">View Store ↗</a>
+    <a routerLink="/" class="store-button">
+      <span class="sb-front">View store <i class="bi bi-arrow-up-right"></i></span>
+      <span class="sb-back">Open storefront <i class="bi bi-arrow-up-right"></i></span>
+    </a>
   </div>
 
   <div class="overview-banner">
-    <div>
-      <span>YOUR STORE MANAGEMENT</span>
+    <div class="banner-text">
+      <span>Your store management</span>
       <h2>Everything in one workspace.</h2>
       <p>Manage your online shopping experience with a centralized administration panel.</p>
     </div>
@@ -42,7 +44,7 @@
           <p>{{ item.description }}</p>
         </div>
 
-        <span class="card-arrow">↗</span>
+        <span class="card-arrow"><i class="bi bi-arrow-up-right"></i></span>
 
       </a>
     }
@@ -50,7 +52,7 @@
   </div>
 
   <div class="bottom-note">
-    <div class="note-icon">✓</div>
+    <div class="note-icon"><i class="bi bi-shield-check"></i></div>
     <div>
       <strong>Administrator access is active</strong>
       <p>Your admin workspace is protected by role-based authentication.</p>

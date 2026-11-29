@@ -340,7 +340,7 @@
 .trust-text small {
   font-size: 0.74rem;
   letter-spacing: 0.06em;
-  color: var(--ink-soft, #cfc8bd);
+  color:#b6b6b6;
 }
 
 /* ---------- Logo ---------- */
@@ -429,6 +429,7 @@
   margin: 0 0 14px;
   font-size: 0.95rem;
   line-height: 1.7;
+  color: #b6b6b6;
 }
 
 .footer-rotate {
@@ -617,7 +618,7 @@
     /* justify-content: space-around; */
     gap: 12px;
     padding-bottom: 2px;
-    color: var(--ink-soft, #cfc8bd);
+    color: #b6b6b6;
     text-decoration: none;
     transition: color 0.3s ease, transform 0.3s ease;
 }
@@ -650,6 +651,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  color: #b6b6b6;
 }
 
 .footer-contact i {
@@ -730,7 +732,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-soft, #cfc8bd);
+  color: #b6b6b6;
   transition: border-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
 }
 

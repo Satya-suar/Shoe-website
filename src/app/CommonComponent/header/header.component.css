@@ -258,7 +258,9 @@
 .nav-link:focus-visible,
 .dd-item:focus-visible,
 .search-go:focus-visible,
-.chip:focus-visible {
+.chip:focus-visible,
+.chip-clear:focus-visible,
+.admin-shortcut:focus-visible {
   outline: 2px solid var(--ivory, #f5efe6);
   outline-offset: 2px;
   box-shadow: none;
@@ -535,8 +537,8 @@
   top: calc(100% + 16px);
   right: 0;
   z-index: 1100;
-  width: 280px;
-  padding: 8px;
+  width: 290px;
+  padding: 0;
   border: 1px solid var(--line, rgba(245, 239, 230, 0.14));
   border-top: 2px solid var(--crimson-bright, #d71f2d);
   border-radius: 3px;
@@ -558,6 +560,27 @@
   height: 11px;
   background: var(--crimson-bright, #d71f2d);
   transform: rotate(45deg);
+}
+
+/* the list scrolls inside, so long admin menus never run off screen
+   and the pointer above is never clipped */
+.dd-body {
+  position: relative;
+  max-height: min(72vh, 540px);
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(215, 31, 45, 0.6) transparent;
+}
+
+.dd-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dd-body::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: rgba(215, 31, 45, 0.55);
 }
 
 .dd-title {
@@ -585,6 +608,7 @@
 .dd-ic {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 32px;
   height: 32px;
   border: 1px solid var(--line, rgba(245, 239, 230, 0.14));
@@ -603,6 +627,11 @@
 .dd-item:hover .dd-ic {
   border-color: var(--crimson-bright, #d71f2d);
   background: var(--crimson, #b3121f);
+}
+
+.dd-item.active {
+  background: rgba(179, 18, 31, 0.14);
+  box-shadow: inset 2px 0 0 var(--crimson-bright, #d71f2d);
 }
 
 .dd-pill {
@@ -759,13 +788,25 @@
   gap: 18px;
 }
 
+/* label is styled here so it no longer depends on a global .eyebrow rule */
 .se-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   flex: 0 0 88px;
   margin: 0;
+  color: var(--crimson-bright, #d71f2d);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 
 .se-label::before {
+  content: "";
   width: 14px;
+  height: 1px;
+  background: var(--crimson-bright, #d71f2d);
 }
 
 .se-chips {
@@ -836,71 +877,60 @@
 
 /* =====================================
    ADMIN PANEL HEADER SHORTCUT
+   Same shape, height and type as the other header controls
 ===================================== */
 
 .admin-shortcut {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border-radius: 8px;
-  background: #171717;
-  color: #fff;
-  text-decoration: none;
-  font-size: 12px;
+  gap: 9px;
+  height: 42px;
+  margin: 0 4px;
+  padding: 0 16px;
+  border: 1px solid rgba(215, 31, 45, 0.55);
+  border-radius: 3px;
+  background: linear-gradient(135deg, rgba(179, 18, 31, 0.3), rgba(179, 18, 31, 0.1));
+  color: var(--ivory, #f5efe6);
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: .2px;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-transform: uppercase;
   white-space: nowrap;
-  transition: background .25s ease,
-              color .25s ease,
-              transform .25s ease;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .admin-shortcut i {
-  font-size: 15px;
+  color: var(--crimson-bright, #d71f2d);
+  font-size: 1rem;
+  transition: color 0.25s ease;
 }
 
 .admin-shortcut:hover {
-  background: #9e2638;
+  border-color: var(--crimson-bright, #d71f2d);
+  background: var(--crimson, #b3121f);
   color: #fff;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
-/* Admin link inside profile dropdown */
+.admin-shortcut:hover i {
+  color: #fff;
+}
 
+/* Admin link inside the profile dropdown: readable on the dark menu */
 .admin-menu-item {
-  color: #9e2638 !important;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .admin-menu-item .dd-ic {
-  color: #9e2638;
+  border-color: rgba(215, 31, 45, 0.5);
+  background: rgba(179, 18, 31, 0.2);
+  color: var(--crimson-bright, #d71f2d);
 }
 
-.admin-menu-item:hover {
-  background: rgba(158, 38, 56, .08);
-}
-
-/* Admin shortcut responsive */
-
-@media (max-width: 575px) {
-
-  .admin-shortcut {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border-radius: 50%;
-  }
-
-  .admin-shortcut span {
-    display: none;
-  }
-
-  .admin-shortcut i {
-    font-size: 16px;
-  }
-
+.admin-menu-item:hover .dd-ic {
+  color: #fff;
 }
 
 
@@ -962,6 +992,16 @@
   .nav-item + .nav-item .nav-link {
     border-top: 1px solid rgba(245, 239, 230, 0.07);
   }
+
+  /* tablet: admin button becomes icon only to save room */
+  .admin-shortcut {
+    width: 42px;
+    padding: 0;
+  }
+
+  .admin-shortcut span {
+    display: none;
+  }
 }
 
 @media (max-width: 575.98px) {
@@ -998,6 +1038,10 @@
     display: none;
   }
 
+  .dd-body {
+    max-height: calc(100vh - 150px);
+  }
+
   .search-hint {
     display: none;
   }
@@ -1017,9 +1061,14 @@
   }
 
   .icon-btn,
-  .burger {
+  .burger,
+  .admin-shortcut {
     width: 38px;
     height: 38px;
+  }
+
+  .admin-shortcut {
+    margin: 0 2px;
   }
 
   .signin-btn span {
@@ -1065,7 +1114,8 @@
   .nav-drawer,
   .nav-item,
   .bl,
-  .nav-backdrop {
+  .nav-backdrop,
+  .admin-shortcut {
     transition: none !important;
   }
 }

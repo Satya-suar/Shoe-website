@@ -184,61 +184,65 @@ export const routes: Routes = [
   },
 
   // =====================================
-  // ADMIN PANEL
-  // =====================================
+// ADMIN PANEL
+// =====================================
 
-  {
-    path: 'admin',
+{
+  path: 'admin',
 
-    loadComponent: () =>
-      import('./Pages/admin/admin-layout/admin-layout.component')
-        .then(m => m.AdminLayoutComponent),
+  loadComponent: () =>
+    import('./Pages/admin/admin-layout/admin-layout.component')
+      .then(m => m.AdminLayoutComponent),
 
-    canActivate: [adminGuard],
-    canActivateChild: [adminGuard],
+  canActivate: [adminGuard],
+  canActivateChild: [adminGuard],
 
-    children: [
+  children: [
 
-      {
-        path: '',
-        redirectTo: 'products',
-        pathMatch: 'full'
-      },
+    // Open Admin Dashboard by default
+    {
+      path: '',
+      loadComponent: () =>
+        import('./Pages/admin/admin-dashboard/admin-dashboard.component')
+          .then(m => m.AdminDashboardComponent),
+      pathMatch: 'full',
+      title: 'LuxeKart Admin | Dashboard'
+    },
 
-      {
-        path: 'products',
-        loadComponent: () =>
-          import('./Pages/admin/admin-products/admin-products.component')
-            .then(m => m.AdminProductsComponent),
-        title: 'LuxeKart Admin | Products'
-      },
+    {
+      path: 'products',
+      loadComponent: () =>
+        import('./Pages/admin/admin-products/admin-products.component')
+          .then(m => m.AdminProductsComponent),
+      title: 'LuxeKart Admin | Products'
+    },
 
-      {
-        path: 'brands',
-        loadComponent: () =>
-          import('./Pages/admin/admin-brands/admin-brands.component')
-            .then(m => m.AdminBrandsComponent),
-        title: 'LuxeKart Admin | Brands'
-      },
+    {
+      path: 'brands',
+      loadComponent: () =>
+        import('./Pages/admin/admin-brands/admin-brands.component')
+          .then(m => m.AdminBrandsComponent),
+      title: 'LuxeKart Admin | Brands'
+    },
 
-      {
-        path: 'customers',
-        loadComponent: () =>
-          import('./Pages/admin/admin-customers/admin-customers.component')
-            .then(m => m.AdminCustomersComponent),
-        title: 'LuxeKart Admin | Customers'
-      },
+    {
+      path: 'customers',
+      loadComponent: () =>
+        import('./Pages/admin/admin-customers/admin-customers.component')
+          .then(m => m.AdminCustomersComponent),
+      title: 'LuxeKart Admin | Customers'
+    },
 
-      {
-        path: 'orders',
-        loadComponent: () =>
-          import('./Pages/admin/admin-orders/admin-orders.component')
-            .then(m => m.AdminOrdersComponent),
-        title: 'LuxeKart Admin | Orders'
-      }
+    {
+      path: 'orders',
+      loadComponent: () =>
+        import('./Pages/admin/admin-orders/admin-orders.component')
+          .then(m => m.AdminOrdersComponent),
+      title: 'LuxeKart Admin | Orders'
+    }
 
-    ]
-  },
+  ]
+},
 
   // =====================================
   // ADMIN PRODUCT AND BRAND ENTRY PAGES
