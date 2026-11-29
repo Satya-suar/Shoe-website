@@ -1,0 +1,333 @@
+
+<div class="admin-orders-page">
+
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">ADMINISTRATION</span>
+      <h1>Order Management</h1>
+      <p>Monitor customer orders, payments and delivery status.</p>
+    </div>
+
+    <button class="refresh-btn" type="button"
+            (click)="loadOrders()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise"></i>
+      Refresh
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button type="button" class="alert-close"
+            (click)="errorMessage = ''">&times;</button>
+  </div>
+
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+    <button type="button" class="alert-close"
+            (click)="successMessage = ''">&times;</button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon icon-dark">
+        <i class="bi bi-bag-check"></i>
+      </div>
+      <div>
+        <span>Total Orders</span>
+        <h2>{{ totalOrders }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon icon-orange">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div>
+        <span>Pending Orders</span>
+        <h2>{{ pendingOrders }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon icon-green">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+      <div>
+        <span>Completed / Delivered</span>
+        <h2>{{ completedOrders }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon icon-purple">
+        <i class="bi bi-currency-rupee"></i>
+      </div>
+      <div>
+        <span>Completed Revenue</span>
+        <h2>{{ formatAmount(totalRevenue) }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="orders-panel">
+
+    <div class="panel-heading">
+      <div>
+        <h3>All Orders</h3>
+        <p>Review and manage orders placed by customers.</p>
+      </div>
+
+      <span class="record-count">
+        {{ filteredOrders.length }} records
+      </span>
+    </div>
+
+    <div class="filter-row">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Search order, customer, email or mobile">
+      </div>
+
+      <select [(ngModel)]="selectedStatus"
+              (ngModelChange)="onStatusFilterChange()"
+              class="status-filter">
+        <option value="All">All statuses</option>
+        <option *ngFor="let status of statuses" [value]="status">
+          {{ status }}
+        </option>
+      </select>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      <div class="spinner-border" role="status"></div>
+      <p>Loading orders...</p>
+    </div>
+
+    <div class="empty-state"
+         *ngIf="!loading && filteredOrders.length === 0">
+      <i class="bi bi-inbox"></i>
+      <h4>No orders found</h4>
+      <p>There are no orders matching your search or filter.</p>
+    </div>
+
+    <div class="table-responsive"
+         *ngIf="!loading && filteredOrders.length > 0">
+
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Payment</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Invoice</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let order of filteredOrders; trackBy: trackByOrderId">
+
+            <td>
+              <strong class="order-number">
+                {{ order.orderNumber || ('#' + order.orderId) }}
+              </strong>
+              <small>ID: {{ order.orderId }}</small>
+            </td>
+
+            <td>
+              <strong>{{ order.customerName || 'Customer' }}</strong>
+              <small>{{ order.email || '—' }}</small>
+              <small>{{ order.mobileNumber || '—' }}</small>
+            </td>
+
+            <td>{{ formatDate(order.orderDate) }}</td>
+
+            <td>
+              <span class="payment-label">
+                {{ order.paymentMethod || '—' }}
+              </span>
+            </td>
+
+            <td class="amount-cell">
+              {{ formatAmount(order.totalAmount) }}
+            </td>
+
+            <td>
+              <select
+                class="order-status-select"
+                [ngClass]="getStatusClass(order.orderStatus)"
+                [ngModel]="order.orderStatus"
+                (ngModelChange)="updateOrderStatus(order, $event)"
+                [disabled]="updatingStatus">
+                <option *ngFor="let status of statuses" [value]="status">
+                  {{ status }}
+                </option>
+              </select>
+            </td>
+
+            <td>
+              <span class="invoice-available"
+                    *ngIf="order.canViewInvoice">
+                <i class="bi bi-check-circle-fill"></i>
+                Available
+              </span>
+
+              <span class="invoice-pending"
+                    *ngIf="!order.canViewInvoice">
+                Not available
+              </span>
+            </td>
+
+            <td>
+              <button class="view-btn"
+                      type="button"
+                      (click)="openOrderDetails(order)">
+                <i class="bi bi-eye"></i>
+                View
+              </button>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal-backdrop-custom"
+     *ngIf="selectedOrder || detailsLoading"
+     (click)="closeOrderDetails()">
+
+  <div class="order-modal"
+       (click)="$event.stopPropagation()">
+
+    <div class="modal-heading">
+      <div>
+        <span class="eyebrow">ORDER INFORMATION</span>
+        <h3>
+          {{ selectedOrder?.orderNumber || 'Order Details' }}
+        </h3>
+      </div>
+
+      <button type="button"
+              class="modal-close"
+              (click)="closeOrderDetails()">
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-loading" *ngIf="detailsLoading">
+      <div class="spinner-border"></div>
+      <p>Loading order details...</p>
+    </div>
+
+    <ng-container *ngIf="selectedOrder && !detailsLoading">
+
+      <div class="detail-status-row">
+        <span>Order status</span>
+        <span class="status-pill"
+              [ngClass]="getStatusClass(selectedOrder.orderStatus)">
+          {{ selectedOrder.orderStatus }}
+        </span>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <span>Customer</span>
+          <strong>{{ selectedOrder.customerName || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Order date</span>
+          <strong>{{ formatDate(selectedOrder.orderDate) }}</strong>
+        </div>
+
+        <div>
+          <span>Email</span>
+          <strong>{{ selectedOrder.email || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Mobile</span>
+          <strong>{{ selectedOrder.mobileNumber || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Payment method</span>
+          <strong>{{ selectedOrder.paymentMethod || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Total amount</span>
+          <strong class="detail-amount">
+            {{ formatAmount(selectedOrder.totalAmount) }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="delivery-address">
+        <span>Delivery address</span>
+        <p>{{ selectedOrder.address || 'Address not available' }}</p>
+      </div>
+
+      <div class="items-heading">
+        <h4>Ordered Products</h4>
+        <span>{{ selectedOrder.items?.length || 0 }} items</span>
+      </div>
+
+      <div class="order-items"
+           *ngIf="selectedOrder.items?.length > 0">
+
+        <div class="order-item"
+             *ngFor="let item of selectedOrder.items; trackBy: trackByItem">
+
+          <img
+            [src]="item.productImage
+              ? (service.imageUrl + item.productImage)
+              : 'assets/images/product-placeholder.png'"
+            [alt]="item.productName || 'Product'"
+            onerror="this.src='assets/images/product-placeholder.png'">
+
+          <div class="item-info">
+            <strong>{{ item.productName }}</strong>
+            <small>Quantity: {{ item.quantity }}</small>
+            <small>{{ formatAmount(item.unitPrice) }} each</small>
+          </div>
+
+          <strong class="item-total">
+            {{ formatAmount(item.totalPrice) }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="no-items" *ngIf="!selectedOrder.items?.length">
+        No product information available.
+      </div>
+
+      <div class="modal-total">
+        <span>Order Total</span>
+        <strong>{{ formatAmount(selectedOrder.totalAmount) }}</strong>
+      </div>
+
+      <div class="invoice-note" *ngIf="selectedOrder.canViewInvoice">
+        <i class="bi bi-check-circle-fill"></i>
+        Invoice is available for this completed order.
+      </div>
+
+      <div class="invoice-note invoice-unavailable"
+           *ngIf="!selectedOrder.canViewInvoice">
+        <i class="bi bi-info-circle"></i>
+        Invoice is not available until the order is completed.
+      </div>
+
+    </ng-container>
+  </div>
+</div>

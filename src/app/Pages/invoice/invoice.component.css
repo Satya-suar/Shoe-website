@@ -167,6 +167,8 @@
   .inv-seal { width: 108px; height: 108px; }
 }
 
+
+
 /* ---------- Print ---------- */
 @media print {
   .invoice-card { max-width: none; padding: 0; border: 0; border-top: 4px solid var(--inv-red); border-radius: 0; box-shadow: none; }

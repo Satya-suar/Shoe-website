@@ -79,10 +79,6 @@
             <button type="button" class="set-btn set-btn-outline" [disabled]="wishlist.count() === 0" (click)="clearWishlist()">Clear wishlist</button>
           </div>
           <div class="set-row">
-            <div class="set-text"><strong>Invoice copies</strong><small>{{ invoices.invoices().length }} saved</small></div>
-            <button type="button" class="set-btn set-btn-outline" [disabled]="invoices.invoices().length === 0" (click)="clearInvoices()">Delete invoices</button>
-          </div>
-          <div class="set-row">
             <div class="set-text"><strong>Reset settings</strong><small>Go back to the default settings.</small></div>
             <button type="button" class="set-btn set-btn-danger" (click)="resetSettings()">Reset settings</button>
           </div>

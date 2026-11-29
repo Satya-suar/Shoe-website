@@ -1,0 +1,60 @@
+
+<div class="dashboard-page">
+
+  <div class="welcome-section">
+    <div>
+      <span class="eyebrow">OVERVIEW</span>
+      <h1>Welcome to LuxeKart</h1>
+      <p>Manage your store, products, orders and customers from one place.</p>
+    </div>
+
+    <a routerLink="/" class="store-button">View Store ↗</a>
+  </div>
+
+  <div class="overview-banner">
+    <div>
+      <span>YOUR STORE MANAGEMENT</span>
+      <h2>Everything in one workspace.</h2>
+      <p>Manage your online shopping experience with a centralized administration panel.</p>
+    </div>
+
+    <div class="banner-symbol">L</div>
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <h2>Management Center</h2>
+      <p>Choose a section to manage your store.</p>
+    </div>
+  </div>
+
+  <div class="management-grid">
+
+    @for (item of quickLinks; track item.route) {
+      <a class="management-card" [routerLink]="item.route">
+
+        <div class="management-icon">
+          {{ item.icon }}
+        </div>
+
+        <div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+        </div>
+
+        <span class="card-arrow">↗</span>
+
+      </a>
+    }
+
+  </div>
+
+  <div class="bottom-note">
+    <div class="note-icon">✓</div>
+    <div>
+      <strong>Administrator access is active</strong>
+      <p>Your admin workspace is protected by role-based authentication.</p>
+    </div>
+  </div>
+
+</div>

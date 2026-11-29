@@ -131,7 +131,27 @@
 .oc-ship i { margin-right: 6px; color: var(--o-red); }
 .oc-ship-item { min-width: 0; }
 .oc-addr { flex: 1 1 240px; overflow-wrap: anywhere; }
+.invoice-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  cursor: not-allowed;
+}
 
+.invoice-locked i {
+  font-size: 14px;
+}
 /* ---------- Tablet ---------- */
 @media (max-width: 991.98px) {
   .order-card { grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "media body" "stub stub" "ship ship"; }

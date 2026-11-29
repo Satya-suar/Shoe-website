@@ -1,0 +1,437 @@
+
+<div class="admin-products-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+
+    <div>
+      <span class="eyebrow">LUXEKART ADMINISTRATION</span>
+      <h1>Product Management</h1>
+      <p>Manage your product catalogue and inventory.</p>
+    </div>
+
+    <a routerLink="/add-product" class="add-product-btn">
+      <span>+</span>
+      Add New Product
+    </a>
+
+  </div>
+
+  <!-- ALERTS -->
+  @if (error()) {
+    <div class="alert alert-error">
+      {{ error() }}
+    </div>
+  }
+
+  @if (success()) {
+    <div class="alert alert-success">
+      {{ success() }}
+    </div>
+  }
+
+  <!-- SUMMARY CARDS -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon navy">▣</div>
+      <div>
+        <span>Total Products</span>
+        <h2>{{ totalProducts }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">✓</div>
+      <div>
+        <span>In Stock</span>
+        <h2>{{ inStockProducts }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon red">!</div>
+      <div>
+        <span>Out of Stock</span>
+        <h2>{{ outOfStockProducts }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon gold">★</div>
+      <div>
+        <span>Popular Products</span>
+        <h2>{{ popularProducts }}</h2>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PRODUCT TABLE -->
+  <section class="products-panel">
+
+    <div class="panel-header">
+
+      <div>
+        <h2>All Products</h2>
+        <p>Products fetched directly from your database.</p>
+      </div>
+
+      <button
+        type="button"
+        class="refresh-btn"
+        (click)="loadProducts()"
+        [disabled]="loading()"
+      >
+        ↻ Refresh
+      </button>
+
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-row">
+
+      <div class="search-box">
+        <span>⌕</span>
+
+        <input
+          type="search"
+          placeholder="Search product, brand or product ID..."
+          [(ngModel)]="searchText"
+          name="searchText"
+        />
+      </div>
+
+      <select
+        [(ngModel)]="selectedBrand"
+        name="selectedBrand"
+        class="brand-filter"
+      >
+        <option value="">All Brands</option>
+
+        @for (brand of brandList; track brand.brandId) {
+          <option [value]="brand.brandId">
+            {{ brand.brandName }}
+          </option>
+        }
+      </select>
+
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearFilters()"
+      >
+        Clear Filters
+      </button>
+
+    </div>
+
+    <!-- LOADING -->
+    @if (loading()) {
+
+      <div class="loading-state">
+        <div class="loader"></div>
+        <p>Loading products...</p>
+      </div>
+
+    } @else {
+
+      <!-- TABLE -->
+      <div class="table-responsive">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>PRODUCT</th>
+              <th>BRAND</th>
+              <th>SIZE</th>
+              <th>COLOR</th>
+              <th>PRICE</th>
+              <th>STOCK</th>
+              <th>POPULAR</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              product of filteredProducts;
+              track product.productId
+            ) {
+
+              <tr>
+
+                <!-- PRODUCT -->
+                <td>
+                  <div class="product-info">
+
+                    <div class="product-image">
+                      <img
+                        [src]="getImage(product.productImage)"
+                        [alt]="product.productName"
+                      />
+                    </div>
+
+                    <div>
+                      <strong>{{ product.productName }}</strong>
+                      <small>SKU: LK-{{ product.productId }}</small>
+                    </div>
+
+                  </div>
+                </td>
+
+                <!-- BRAND -->
+                <td>
+                  <div class="brand-info">
+                    @if (product.brandLogo) {
+                      <img
+                        [src]="getImage(product.brandLogo)"
+                        [alt]="product.brandName"
+                      />
+                    }
+
+                    <span>{{ product.brandName }}</span>
+                  </div>
+                </td>
+
+                <!-- SIZE -->
+                <td>{{ product.size }}</td>
+
+                <!-- COLOR -->
+                <td>{{ product.color }}</td>
+
+                <!-- PRICE -->
+                <td class="price">
+                  {{ product.price | currency:'INR':'symbol':'1.0-2' }}
+                </td>
+
+                <!-- STOCK -->
+                <td>
+                  <span
+                    class="status-pill"
+                    [class.in-stock]="product.isStock"
+                    [class.out-stock]="!product.isStock"
+                  >
+                    {{ product.isStock ? 'In Stock' : 'Out of Stock' }}
+                  </span>
+                </td>
+
+                <!-- POPULAR -->
+                <td>
+                  @if (product.isPopular) {
+                    <span class="popular-pill">★ Popular</span>
+                  } @else {
+                    <span class="not-popular">—</span>
+                  }
+                </td>
+
+                <!-- ACTION -->
+                <td>
+                  <button
+                    type="button"
+                    class="edit-btn"
+                    (click)="openEditModal(product)"
+                  >
+                    Edit
+                  </button>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="8">
+                  <div class="empty-state">
+                    <div class="empty-icon">▣</div>
+                    <h3>No Products Found</h3>
+                    <p>Try changing your search or brand filter.</p>
+                  </div>
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="table-footer">
+        Showing {{ filteredProducts.length }} of
+        {{ totalProducts }} products
+      </div>
+
+    }
+
+  </section>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- EDIT PRODUCT MODAL -->
+<!-- ===================================== -->
+
+@if (showEditModal() && selectedProduct) {
+
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+
+    <div
+      class="edit-modal"
+      (click)="$event.stopPropagation()"
+    >
+
+      <!-- MODAL HEADER -->
+      <div class="modal-header">
+
+        <div>
+          <span class="eyebrow">PRODUCT MANAGEMENT</span>
+          <h2>Edit Product</h2>
+          <p>Update the selected product details.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-btn"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <!-- MODAL BODY -->
+      <form
+        class="edit-form"
+        (ngSubmit)="updateProduct()"
+      >
+
+        <!-- IMAGE -->
+        <div class="image-upload-section">
+
+          <div class="image-preview">
+            <img
+              [src]="imagePreview"
+              [alt]="editForm.productName"
+            />
+          </div>
+
+          <div class="image-upload-content">
+            <strong>Product Image</strong>
+            <p>Upload JPG, PNG or WEBP image.</p>
+
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp"
+              (change)="onImageSelected($event)"
+            />
+          </div>
+
+        </div>
+
+        <!-- PRODUCT NAME -->
+        <div class="form-group">
+
+          <label for="editProductName">Product Name</label>
+
+          <input
+            id="editProductName"
+            type="text"
+            name="productName"
+            [(ngModel)]="editForm.productName"
+            placeholder="Enter product name"
+            required
+          />
+
+        </div>
+
+        <!-- SIZE AND COLOR -->
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label for="editSize">Size</label>
+
+            <input
+              id="editSize"
+              type="text"
+              name="size"
+              [(ngModel)]="editForm.size"
+              placeholder="Example: 8, 9, 10"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="editColor">Color</label>
+
+            <input
+              id="editColor"
+              type="text"
+              name="color"
+              [(ngModel)]="editForm.color"
+              placeholder="Enter color"
+              required
+            />
+          </div>
+
+        </div>
+
+        <!-- PRICE -->
+        <div class="form-group">
+
+          <label for="editPrice">Price (₹)</label>
+
+          <input
+            id="editPrice"
+            type="number"
+            name="price"
+            [(ngModel)]="editForm.price"
+            min="1"
+            step="0.01"
+            required
+          />
+
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-error">
+            {{ error() }}
+          </div>
+        }
+
+        <!-- ACTIONS -->
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="cancel-btn"
+            (click)="closeEditModal()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="save-btn"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Updating...' : 'Save Changes' }}
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+}

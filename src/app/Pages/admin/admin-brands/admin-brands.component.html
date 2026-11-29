@@ -1,0 +1,110 @@
+
+<div class="page-header">
+  <div>
+    <span class="eyebrow">CATALOGUE MANAGEMENT</span>
+    <h1>Brands</h1>
+    <p>Manage the brands available in your LuxeKart store.</p>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (success()) {
+  <div class="alert alert-success">{{ success() }}</div>
+}
+
+<div class="brand-layout">
+
+  <section class="panel add-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Add New Brand</h2>
+        <p>Add a brand name and upload its logo.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="addBrand()">
+
+      <label for="brandName">Brand Name</label>
+      <input
+        id="brandName"
+        type="text"
+        name="brandName"
+        [(ngModel)]="brandName"
+        placeholder="Enter brand name"
+        required
+      />
+
+      <label for="brandLogo">Brand Logo</label>
+      <input
+        id="brandLogo"
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp"
+        (change)="onLogoSelected($event)"
+      />
+
+      @if (previewImage) {
+        <div class="preview">
+          <img [src]="previewImage" alt="Brand logo preview" />
+        </div>
+      }
+
+      <button class="primary-button" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Adding Brand...' : 'Add Brand' }}
+      </button>
+
+    </form>
+  </section>
+
+  <section class="panel brand-list-panel">
+
+    <div class="panel-heading list-heading">
+      <div>
+        <h2>All Brands</h2>
+        <p>{{ brands().length }} brands registered</p>
+      </div>
+
+      <button type="button" class="refresh-button" (click)="loadBrands()">
+        Refresh
+      </button>
+    </div>
+
+    <input
+      class="search-input"
+      type="search"
+      placeholder="Search brands..."
+      [(ngModel)]="searchText"
+      name="searchText"
+    />
+
+    @if (loading()) {
+      <div class="empty-state">Loading brands...</div>
+    } @else {
+
+      <div class="brand-grid">
+
+        @for (brand of filteredBrands; track brand.brandId) {
+          <div class="brand-card">
+            <div class="brand-logo">
+              <img
+                [src]="getImage(brand.brandLogo)"
+                [alt]="brand.brandName"
+              />
+            </div>
+
+            <div class="brand-info">
+              <h3>{{ brand.brandName }}</h3>
+              <span>Brand ID: {{ brand.brandId }}</span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">No brands found.</div>
+        }
+
+      </div>
+    }
+  </section>
+
+</div>

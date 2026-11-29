@@ -2,7 +2,6 @@
 <!-- Checkout Hero -->
 <section class="page-hero">
   <div class="container">
-
     <p class="crumbs">
       <a routerLink="/">Home</a> /
       <a routerLink="/cart">Cart</a> /
@@ -10,31 +9,23 @@
     </p>
 
     <h1>Checkout</h1>
-
     <p>Tell us where to send your pairs.</p>
-
   </div>
 </section>
 
-
 <section class="section-sm">
-
   <div class="container">
 
     <!-- Loading Product -->
     @if (isLoading) {
-
       <div class="loader-row">
         <div class="dot-spinner"></div>
       </div>
-
     }
 
     <!-- Product Not Found -->
     @else if (notFound) {
-
       <div class="empty-state">
-
         <span class="empty-ic">
           <i class="bi bi-emoji-frown"></i>
         </span>
@@ -49,36 +40,27 @@
         <a routerLink="/products" class="btn-kart">
           Browse shoes
         </a>
-
       </div>
-
     }
 
     <!-- Empty Cart -->
-    @else if (checkoutItems().length === 0) {
-
+    @else if (!isLoading && checkoutItems().length === 0) {
       <div class="empty-state">
-
         <span class="empty-ic">
           <i class="bi bi-bag"></i>
         </span>
 
         <h2>Nothing to check out</h2>
 
-        <p>
-          Your cart is empty. Add a pair first.
-        </p>
+        <p>Your cart is empty. Add a pair first.</p>
 
         <a routerLink="/products" class="btn-kart">
           Browse shoes
         </a>
-
       </div>
-
     }
 
     @else {
-
       <div class="row g-4">
 
         <!-- Delivery Details -->
@@ -94,207 +76,239 @@
               Delivery details
             </h2>
 
-            <div class="row g-3">
+            <!-- Address Loading -->
+            @if (addressLoading()) {
+              <div class="py-3">
+                <span class="spinner-border spinner-border-sm me-2"></span>
+                Loading your saved addresses...
+              </div>
+            }
 
-              <!-- Full Name -->
-              <div class="col-md-6">
+            @else if (addressError()) {
+              <div class="alert alert-danger mt-3">
+                {{ addressError() }}
 
-                <label class="form-label" for="co-name">
-                  Full name
-                </label>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-2"
+                  (click)="loadAddresses()">
+                  Retry
+                </button>
+              </div>
+            }
 
-                <input
-                  id="co-name"
-                  type="text"
-                  class="form-control"
-                  formControlName="customerName"
-                  autocomplete="name"
-                  [class.is-invalid]="f['customerName'].touched && f['customerName'].invalid"
-                  placeholder="e.g. Rahul Sharma">
+            @else if (user.addresses().length === 0) {
 
-                @if (f['customerName'].touched && f['customerName'].invalid) {
+              <div class="empty-state py-4">
+                <span class="empty-ic">
+                  <i class="bi bi-geo-alt"></i>
+                </span>
 
-                  <p class="field-error">
-                    Please enter your full name (at least 3 characters).
-                  </p>
+                <h3>No saved delivery address</h3>
 
-                }
+                <p>
+                  Add a delivery address to your profile before placing
+                  your order.
+                </p>
 
+                <a
+                  routerLink="/profile"
+                  [queryParams]="{ tab: 'address' }"
+                  class="btn-kart">
+                  <i class="bi bi-plus-circle me-1"></i>
+                  Add delivery address
+                </a>
               </div>
 
+            }
 
-              <!-- Mobile Number -->
-              <div class="col-md-6">
+            @else {
 
-                <label class="form-label" for="co-mobile">
-                  Mobile number
-                </label>
-
-                <input
-                  id="co-mobile"
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="10"
-                  class="form-control"
-                  formControlName="mobileNumber"
-                  autocomplete="tel"
-                  [class.is-invalid]="f['mobileNumber'].touched && f['mobileNumber'].invalid"
-                  placeholder="10 digit mobile number">
-
-                @if (f['mobileNumber'].touched && f['mobileNumber'].invalid) {
-
-                  <p class="field-error">
-                    Please enter a valid 10 digit mobile number.
-                  </p>
-
-                }
-
-              </div>
-
-
-              <!-- Email -->
-              <div class="col-12">
-
-                <label class="form-label" for="co-email">
-                  Email
-                </label>
-
-                <input
-                  id="co-email"
-                  type="email"
-                  class="form-control"
-                  formControlName="email"
-                  autocomplete="email"
-                  [class.is-invalid]="f['email'].touched && f['email'].invalid"
-                  placeholder="you&#64;example.com">
-
-                @if (f['email'].touched && f['email'].invalid) {
-
-                  <p class="field-error">
-                    Please enter a valid email address.
-                  </p>
-
-                }
-
-              </div>
-
-
-              <!-- Delivery Address -->
-              <div class="col-12">
+              <!-- Saved Address Selection -->
+              <div class="mb-3">
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
 
                   <label class="form-label mb-0" for="co-address">
-                    Delivery address
+                    Select delivery address
                   </label>
 
-                  @if (user.addresses().length > 0) {
-
-                    <select
-                      class="form-select form-select-sm saved-select"
-                      aria-label="Use a saved address"
-                      (change)="useSaved($any($event.target).value)">
-
-                      <option value="">
-                        Use a saved address
-                      </option>
-
-                      @for (a of user.addresses(); track a.id) {
-
-                        <option [value]="a.id">
-                          {{ a.label }} - {{ a.city }}
-                        </option>
-
-                      }
-
-                    </select>
-
-                  } @else {
-
-                    <a
-                      routerLink="/profile"
-                      [queryParams]="{ tab: 'address' }"
-                      class="small fw-bold text-red">
-
-                      Save an address
-
-                    </a>
-
-                  }
+                  <a
+                    routerLink="/profile"
+                    [queryParams]="{ tab: 'address' }"
+                    class="small fw-bold text-red">
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Manage addresses
+                  </a>
 
                 </div>
 
-
-                <textarea
+                <select
                   id="co-address"
-                  class="form-control mt-2"
-                  rows="3"
-                  formControlName="address"
-                  autocomplete="street-address"
-                  [class.is-invalid]="f['address'].touched && f['address'].invalid"
-                  placeholder="House no, street, city, pincode">
-                </textarea>
+                  class="form-select mt-2"
+                  formControlName="addressId"
+                  [class.is-invalid]="f['addressId'].touched && f['addressId'].invalid">
 
-                @if (f['address'].touched && f['address'].invalid) {
+                  <option [ngValue]="null">
+                    Select a saved address
+                  </option>
 
+                  @for (a of user.addresses(); track a.addressId) {
+                    <option [ngValue]="a.addressId">
+                      {{ a.addressType }} -
+                      {{ a.addressLine1 }},
+                      {{ a.city }}
+                      {{ a.pincode }}
+                      {{ a.isDefault ? '(Default)' : '' }}
+                    </option>
+                  }
+
+                </select>
+
+                @if (f['addressId'].touched && f['addressId'].invalid) {
                   <p class="field-error">
-                    Please enter a complete address (at least 10 characters).
+                    Please select a delivery address.
                   </p>
-
                 }
 
               </div>
 
-            </div>
+              <!-- Selected Address Preview -->
+              @if (selectedAddress(); as address) {
 
+                <div class="kart-card p-3 mt-3">
 
-            <!-- Place Order Button -->
-            <button
-              type="submit"
-              class="btn-kart btn-glow btn-flip lg block mt-4"
-              [disabled]="busy()">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
 
-              <span class="flip">
+                    <strong>
+                      <i class="bi bi-geo-alt-fill text-red me-1"></i>
+                      Delivery address
+                    </strong>
 
-                <span class="front">
+                    @if (address.isDefault) {
+                      <span class="badge bg-success">
+                        Default
+                      </span>
+                    }
 
-                  @if (busy()) {
+                  </div>
 
-                    <span
-                      class="spinner-border spinner-border-sm"
-                      aria-hidden="true">
-                    </span>
+                  <h6 class="mb-1">
+                    {{ address.fullName }}
+                  </h6>
 
-                    Placing your order...
+                  <p class="mb-1">
+                    {{ address.addressLine1 }}
 
-                  } @else {
+                    @if (address.addressLine2) {
+                      , {{ address.addressLine2 }}
+                    }
 
-                    <i class="bi bi-bag-check-fill"></i>
+                    @if (address.landmark) {
+                      , {{ address.landmark }}
+                    }
+                  </p>
 
-                    Place order &middot;
+                  <p class="mb-1">
+                    {{ address.city }},
+                    {{ address.state }} -
+                    {{ address.pincode }}
+                  </p>
 
-                    {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
+                  <p class="mb-0">
+                    <i class="bi bi-telephone me-1"></i>
+                    {{ address.mobileNumber }}
+                  </p>
 
-                  }
+                </div>
+
+              }
+
+              <!-- Account Details -->
+              <div class="mt-4">
+
+                <h3 class="card-title-kart">
+                  Account details
+                </h3>
+
+                <div class="row g-3">
+
+                  <div class="col-md-6">
+                    <label class="form-label">
+                      Account email
+                    </label>
+
+                    <input
+                      type="email"
+                      class="form-control"
+                      [value]="user.profile().email || 'Registered account email'"
+                      readonly>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">
+                      Payment method
+                    </label>
+
+                    <input
+                      type="text"
+                      class="form-control"
+                      value="Cash on Delivery (COD)"
+                      readonly>
+                  </div>
+
+                </div>
+
+                <p class="small text-muted mt-2 mb-0">
+                  Your registered customer information and selected
+                  delivery address will be used for this order.
+                </p>
+
+              </div>
+
+              <!-- Place Order Button -->
+              <button
+                type="submit"
+                class="btn-kart btn-glow btn-flip lg block mt-4"
+                [disabled]="busy() || addressLoading() || !user.addresses().length">
+
+                <span class="flip">
+
+                  <span class="front">
+
+                    @if (busy()) {
+                      <span
+                        class="spinner-border spinner-border-sm"
+                        aria-hidden="true">
+                      </span>
+
+                      Placing your order...
+                    }
+
+                    @else {
+                      <i class="bi bi-bag-check-fill"></i>
+
+                      Place order &middot;
+
+                      {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
+                    }
+
+                  </span>
+
+                  <span class="back">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    {{ busy() ? 'Hang tight' : 'Confirm it' }}
+                  </span>
 
                 </span>
 
-                <span class="back">
+              </button>
 
-                  <i class="bi bi-lightning-charge-fill"></i>
-
-                  {{ busy() ? 'Hang tight' : 'Confirm it' }}
-
-                </span>
-
-              </span>
-
-            </button>
+            }
 
           </form>
 
         </div>
-
 
         <!-- Order Summary -->
         <div class="col-lg-5">
@@ -308,25 +322,20 @@
               </h2>
 
               @if (!isDirectCheckout) {
-
                 <a
                   routerLink="/cart"
                   class="small fw-bold text-white">
-
                   Edit cart
-
                 </a>
+              }
 
-              } @else {
-
+              @else {
                 <span class="small fw-bold text-white">
                   Buy now
                 </span>
-
               }
 
             </div>
-
 
             <!-- Product List -->
             @for (item of checkoutItems(); track item.id + '-' + (item.size ?? '')) {
@@ -346,9 +355,7 @@
                   <p class="co-meta">
 
                     @if (item.size) {
-
                       Size {{ item.size }} &middot;
-
                     }
 
                     Qty {{ item.qty }}
@@ -358,15 +365,12 @@
                 </div>
 
                 <strong>
-
                   {{ item.price * item.qty | currency:'INR':'symbol':'1.0-2' }}
-
                 </strong>
 
               </div>
 
             }
-
 
             <!-- Order Total -->
             <div class="co-total">
@@ -374,21 +378,20 @@
               <span>Total</span>
 
               <strong class="glow-text">
-
                 {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
-
               </strong>
 
             </div>
 
+            <p class="co-note">
+              <i class="bi bi-receipt"></i>
+              All selected products will be placed in one order.
+              Your invoice will include the complete order.
+            </p>
 
             <p class="co-note">
-
-              <i class="bi bi-receipt"></i>
-
-              Each pair is placed as its own order.
-              Your invoice lists them all.
-
+              <i class="bi bi-shield-check"></i>
+              Payment method: Cash on Delivery.
             </p>
 
           </aside>
@@ -396,9 +399,7 @@
         </div>
 
       </div>
-
     }
 
   </div>
-
 </section>

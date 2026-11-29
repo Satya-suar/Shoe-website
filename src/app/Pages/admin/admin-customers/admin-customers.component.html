@@ -1,0 +1,291 @@
+
+<div class="page-header">
+  <div>
+    <span class="eyebrow">CUSTOMER MANAGEMENT</span>
+    <h1>Customers</h1>
+    <p>View customer accounts, addresses and order history.</p>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error">{{ error() }}</div>
+}
+
+@if (success()) {
+  <div class="alert alert-success">{{ success() }}</div>
+}
+
+<div class="summary-card">
+  <div>
+    <span>TOTAL CUSTOMERS</span>
+    <h2>{{ customers().length }}</h2>
+  </div>
+  <div class="summary-icon">♙</div>
+</div>
+
+<section class="panel">
+
+  <div class="panel-heading">
+    <div>
+      <h2>Customer Directory</h2>
+      <p>Customer records from your hosted API.</p>
+    </div>
+
+    <button type="button" class="refresh-button" (click)="loadCustomers()">
+      Refresh
+    </button>
+  </div>
+
+  <form class="search-form" (ngSubmit)="searchCustomers()">
+    <input
+      type="search"
+      name="searchText"
+      [(ngModel)]="searchText"
+      placeholder="Search by customer name, email or mobile..."
+    />
+
+    <button type="submit">Search</button>
+  </form>
+
+  @if (loading()) {
+    <div class="empty-state">Loading customers...</div>
+  } @else {
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>CUSTOMER</th>
+            <th>MOBILE</th>
+            <th>ADDRESSES</th>
+            <th>ORDERS</th>
+            <th>JOINED</th>
+            <th>STATUS</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (customer of customers(); track customer.customerId) {
+            <tr>
+              <td>
+                <div class="customer-cell">
+                  <div class="avatar">
+                    {{ customer.fullName?.charAt(0)?.toUpperCase() || 'C' }}
+                  </div>
+
+                  <div>
+                    <strong>{{ customer.fullName }}</strong>
+                    <small>{{ customer.email }}</small>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ customer.mobileNumber || '—' }}</td>
+              <td>{{ customer.addressCount }}</td>
+              <td>{{ customer.totalOrders }}</td>
+              <td>{{ formatDate(customer.createdDate) }}</td>
+
+              <td>
+                <span
+                  class="status"
+                  [class.active]="customer.isActive"
+                  [class.inactive]="!customer.isActive"
+                >
+                  {{ customer.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+
+              <td>
+                <button
+                  type="button"
+                  class="view-button"
+                  (click)="viewCustomer(customer.customerId)"
+                >
+                  View
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-state">
+                No customers found.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      Showing {{ customers().length }} customers
+    </div>
+  }
+</section>
+
+@if (detailsLoading()) {
+  <div class="details-loading">Loading customer details...</div>
+}
+
+@if (selectedCustomer(); as customer) {
+  <div class="details-backdrop" (click)="closeDetails()">
+
+    <section
+      class="details-panel"
+      (click)="$event.stopPropagation()"
+    >
+
+      <div class="details-header">
+        <div>
+          <span class="eyebrow">CUSTOMER PROFILE</span>
+          <h2>{{ customer.fullName }}</h2>
+          <p>{{ customer.email }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeDetails()"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="customer-overview">
+        <div>
+          <span>Mobile</span>
+          <strong>{{ customer.mobileNumber || '—' }}</strong>
+        </div>
+
+        <div>
+          <span>Joined</span>
+          <strong>{{ formatDate(customer.createdDate) }}</strong>
+        </div>
+
+        <div>
+          <span>Total Orders</span>
+          <strong>{{ customer.orders?.length || 0 }}</strong>
+        </div>
+
+        <div>
+          <span>Account Status</span>
+          <strong>{{ customer.isActive ? 'Active' : 'Inactive' }}</strong>
+        </div>
+      </div>
+
+      <div class="status-action">
+        <button
+          type="button"
+          [class.activate]="!customer.isActive"
+          [class.deactivate]="customer.isActive"
+          [disabled]="statusUpdating()"
+          (click)="updateStatus(customer)"
+        >
+          {{
+            statusUpdating()
+              ? 'Updating...'
+              : customer.isActive
+                ? 'Deactivate Customer'
+                : 'Activate Customer'
+          }}
+        </button>
+      </div>
+
+      <div class="section-block">
+        <h3>Saved Addresses</h3>
+
+        @for (address of customer.addresses || []; track address.addressId) {
+          <div class="address-card">
+            <div class="address-title">
+              <strong>{{ address.fullName }}</strong>
+
+              @if (address.isDefault) {
+                <span class="default-badge">Default</span>
+              }
+            </div>
+
+            <p>
+              {{ address.addressLine1 }}
+              {{ address.addressLine2 }}
+              {{ address.landmark }}
+            </p>
+
+            <p>
+              {{ address.city }}, {{ address.state }} -
+              {{ address.pincode }}
+            </p>
+
+            <small>
+              {{ address.addressType }} · {{ address.mobileNumber }}
+            </small>
+          </div>
+        } @empty {
+          <p class="muted">No saved addresses.</p>
+        }
+      </div>
+
+      <div class="section-block">
+        <h3>Order History</h3>
+
+        @for (order of customer.orders || []; track order.orderId) {
+          <div class="order-card">
+
+            <div class="order-top">
+              <div>
+                <strong>{{ order.orderNumber || ('Order #' + order.orderId) }}</strong>
+                <small>{{ formatDate(order.orderDate) }}</small>
+              </div>
+
+              <span class="order-status">
+                {{ order.orderStatus || 'Pending' }}
+              </span>
+            </div>
+
+            <div class="order-info">
+              <span>
+                Payment: {{ order.paymentMethod || '—' }}
+              </span>
+
+              <strong>
+                {{ order.totalAmount | currency:'INR':'symbol':'1.0-2' }}
+              </strong>
+            </div>
+
+            <div class="order-items">
+              @for (item of order.items || []; track $index) {
+                <div class="item-row">
+                  <img
+                    [src]="getImage(item.productImage)"
+                    [alt]="item.productName"
+                  />
+
+                  <div>
+                    <strong>{{ item.productName }}</strong>
+                    <small>
+                      Qty: {{ item.quantity }} ·
+                      {{ item.unitPrice | currency:'INR':'symbol':'1.0-2' }}
+                    </small>
+                  </div>
+
+                  <span>
+                    {{ item.totalPrice | currency:'INR':'symbol':'1.0-2' }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (order.canViewInvoice) {
+              <div class="invoice-note">
+                Invoice eligible — this order is completed.
+              </div>
+            }
+
+          </div>
+        } @empty {
+          <p class="muted">No orders found for this customer.</p>
+        }
+      </div>
+
+    </section>
+  </div>
+}

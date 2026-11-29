@@ -2,7 +2,6 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { CartService } from '../../Common-Service/cart.service';
-import { InvoiceService } from '../../Common-Service/invoice.service';
 import { ProfileService } from '../../Common-Service/profile.service';
 import { AppSettings, SettingsService } from '../../Common-Service/settings.service';
 import { ToastService } from '../../Common-Service/toast.service';
@@ -19,7 +18,6 @@ export class SettingsComponent {
   user = inject(ProfileService);
   cart = inject(CartService);
   wishlist = inject(WishlistService);
-  invoices = inject(InvoiceService);
   private toast = inject(ToastService);
 
   toggle(key: keyof AppSettings, event: Event): void {
@@ -46,13 +44,6 @@ export class SettingsComponent {
     if (await this.confirm('Clear your wishlist?', 'All saved shoes will be removed.')) {
       [...this.wishlist.items()].forEach(i => this.wishlist.remove(i.id));
       this.toast.show('Wishlist cleared', 'info');
-    }
-  }
-
-  async clearInvoices(): Promise<void> {
-    if (await this.confirm('Delete saved invoices?', 'Invoice copies stored on this device will be deleted. Your orders are not affected, and you can open an invoice again from the order history.')) {
-      this.invoices.clear();
-      this.toast.show('Invoices deleted', 'info');
     }
   }
 

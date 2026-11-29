@@ -1,6 +1,6 @@
 
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -10,74 +10,72 @@ import { catchError, map } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 
 import { CartService } from '../../Common-Service/cart.service';
-import { InvoiceItem, InvoiceService } from '../../Common-Service/invoice.service';
+import { CheckoutApiService } from '../../Common-Service/checkout-api.service';
 import { MyServiceService } from '../../Common-Service/my-service.service';
 import { ProfileService } from '../../Common-Service/profile.service';
 import { SettingsService } from '../../Common-Service/settings.service';
+import { CustomerAddress } from '../../Common-Service/customer-address.service';
 
 @Component({
   selector: 'app-checkout',
-  imports: [RouterLink, ReactiveFormsModule, CurrencyPipe],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    CurrencyPipe
+  ],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.css'
 })
 export class CheckoutComponent implements OnInit {
 
-  // Existing services
+  // Services
   cart = inject(CartService);
   user = inject(ProfileService);
 
   private settings = inject(SettingsService);
-  private invoices = inject(InvoiceService);
+  private checkoutApi = inject(CheckoutApiService);
   private api = inject(MyServiceService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
-  // Loading and order status
+  // Loading states
   busy = signal(false);
+  addressLoading = signal(false);
+  addressError = signal('');
 
   isLoading = false;
   notFound = false;
 
-  // Direct Buy Now checkout
+  // Direct checkout / Buy Now
   isDirectCheckout = false;
-
   directCheckoutItem: any = null;
+
+  // Saved addresses
+  readonly addresses = computed(() => this.user.addresses());
+
+  readonly selectedAddress = computed<CustomerAddress | null>(() => {
+    const id = Number(this.form.controls.addressId.value);
+
+    return this.addresses().find(
+      address => address.addressId === id
+    ) ?? null;
+  });
 
   // Checkout form
   form = this.fb.group({
-
-    customerName: ['', [
-      Validators.required,
-      Validators.minLength(3)
-    ]],
-
-    mobileNumber: ['', [
-      Validators.required,
-      Validators.pattern(/^[0-9]{10}$/)
-    ]],
-
-    email: ['', [
-      Validators.required,
-      Validators.email
-    ]],
-
-    address: ['', [
-      Validators.required,
-      Validators.minLength(10)
-    ]]
-
+    addressId: this.fb.control<number | null>(
+      null,
+      Validators.required
+    )
   });
 
   get f() {
     return this.form.controls;
   }
 
-  // ---------- Checkout Items ----------
-
+  // Get products for checkout
   checkoutItems(): any[] {
-
     if (this.isDirectCheckout) {
       return this.directCheckoutItem
         ? [this.directCheckoutItem]
@@ -85,48 +83,34 @@ export class CheckoutComponent implements OnInit {
     }
 
     return this.cart.items();
-
   }
 
-  // ---------- Checkout Total ----------
-
+  // Calculate checkout total
   checkoutTotal(): number {
-
     return this.checkoutItems().reduce(
-      (total, item) => total + (Number(item.price) * item.qty),
+      (total, item) =>
+        total + Number(item.price) * Number(item.qty),
       0
     );
-
   }
 
-  // ---------- Initialize Checkout ----------
-
+  // Component initialization
   ngOnInit(): void {
 
-    // Prefill customer information
     if (this.settings.settings().prefillCheckout) {
+      const profile = this.user.profile();
 
-      const p = this.user.profile();
-      const first = this.user.addresses()[0];
-
-      this.form.patchValue({
-
-        customerName:
-          p.name && p.name !== 'Guest User' ? p.name : '',
-
-        mobileNumber: p.phone || '',
-
-        email: p.email || '',
-
-        address: first
-          ? `${first.line}, ${first.city} ${first.pincode}`
-          : ''
-
-      });
-
+      // Customer information is maintained by the backend account.
+      // Delivery contact details come from the selected saved address.
+      if (profile.email) {
+        // Email is available from the saved profile/account.
+      }
     }
 
-    // Check whether checkout is for a specific product or cart
+    // Load saved delivery addresses
+    this.loadAddresses();
+
+    // Detect normal checkout or direct Buy Now checkout
     combineLatest([
       this.route.paramMap,
       this.route.queryParamMap
@@ -136,38 +120,82 @@ export class CheckoutComponent implements OnInit {
 
       if (id > 0) {
 
-        // Direct Buy Now checkout
         this.isDirectCheckout = true;
 
-        const quantity = Number(queryParams.get('quantity')) || 1;
+        const quantity =
+          Number(queryParams.get('quantity')) || 1;
 
-        const validQuantity = Math.max(
-          1,
-          Math.min(10, quantity)
+        this.loadDirectProduct(
+          id,
+          Math.max(1, quantity)
         );
-
-        this.loadDirectProduct(id, validQuantity);
 
       } else {
 
-        // Normal cart checkout
         this.isDirectCheckout = false;
-
         this.directCheckoutItem = null;
-
         this.isLoading = false;
-
         this.notFound = false;
 
       }
-
     });
-
   }
 
-  // ---------- Load Direct Product ----------
+  // Load saved customer addresses
+  loadAddresses(): void {
 
-  loadDirectProduct(id: number, quantity: number): void {
+    this.addressLoading.set(true);
+    this.addressError.set('');
+
+    this.user.loadAddresses().subscribe({
+
+      next: addresses => {
+
+        this.addressLoading.set(false);
+
+        const preferred =
+          addresses.find(address => address.isDefault) ??
+          addresses[0];
+
+        if (preferred) {
+          this.form.controls.addressId.setValue(
+            preferred.addressId
+          );
+        } else {
+          this.form.controls.addressId.setValue(null);
+        }
+      },
+
+      error: error => {
+
+        this.addressLoading.set(false);
+
+        this.addressError.set(
+          error?.error?.message ??
+          'Unable to load your saved addresses. Please try again.'
+        );
+
+      }
+    });
+  }
+
+  // Handle address selection
+  onAddressChange(value: string): void {
+
+    const id = Number(value);
+
+    this.form.controls.addressId.setValue(
+      Number.isFinite(id) && id > 0
+        ? id
+        : null
+    );
+  }
+
+  // Load product for direct checkout
+  loadDirectProduct(
+    id: number,
+    quantity: number
+  ): void {
 
     this.isLoading = true;
     this.notFound = false;
@@ -177,7 +205,7 @@ export class CheckoutComponent implements OnInit {
 
       next: (res: any) => {
 
-        const product = res?.data;
+        const product = res?.data ?? res;
 
         if (!product || !product.isStock) {
 
@@ -186,10 +214,8 @@ export class CheckoutComponent implements OnInit {
           this.isLoading = false;
 
           return;
-
         }
 
-        // Convert API product into checkout item format
         this.directCheckoutItem = {
 
           id: product.productId ?? id,
@@ -198,7 +224,9 @@ export class CheckoutComponent implements OnInit {
 
           price: Number(product.price),
 
-          image: this.api.imageUrl + product.productImage,
+          image: product.productImage
+            ? this.api.imageUrl + product.productImage
+            : '',
 
           size: product.size != null
             ? String(product.size)
@@ -212,314 +240,339 @@ export class CheckoutComponent implements OnInit {
 
       },
 
-      error: () => {
+      error: error => {
+
+        console.error(
+          'Unable to load checkout product:',
+          error
+        );
 
         this.directCheckoutItem = null;
-
         this.notFound = true;
-
         this.isLoading = false;
 
       }
-
     });
-
   }
 
-  // ---------- Saved Address ----------
-
-  useSaved(id: string): void {
-
-    const a = this.user.addresses().find(
-      x => String(x.id) === id
-    );
-
-    if (a) {
-
-      this.form.patchValue({
-
-        address: `${a.line}, ${a.city} ${a.pincode}`
-
-      });
-
-    }
-
-  }
-
-  // ---------- Place Order ----------
-
-  /**
-   * Supports both:
-   * 1. Normal cart checkout
-   * 2. Direct Buy Now checkout
-   *
-   * Each pair is placed as its own order.
-   */
-
-  async placeOrder(): Promise<void> {
-
-    if (this.form.invalid) {
-
-      this.form.markAllAsTouched();
-
-      return;
-
-    }
-
-    const lines = this.checkoutItems();
+  // Validate products before placing an order
+  private async validateProducts(
+    lines: any[]
+  ): Promise<{
+    valid: boolean;
+    message?: string;
+  }> {
 
     if (!lines.length) {
 
-      Swal.fire({
-        icon: 'warning',
-        title: 'No products',
-        text: 'Please select a product before placing your order.',
-        confirmButtonColor: '#e10b1f'
-      });
-
-      return;
+      return {
+        valid: false,
+        message:
+          'Please select a product before placing your order.'
+      };
 
     }
 
-    const customer = {
+    // Current backend supports quantity exactly 1.
+    if (
+      lines.some(
+        item => Number(item.qty) !== 1
+      )
+    ) {
 
-      customerName: this.form.value.customerName!,
+      return {
+        valid: false,
+        message:
+          'Your current checkout API supports one pair per product in an order. Please update the quantity to 1 before continuing.'
+      };
 
-      mobileNumber: this.form.value.mobileNumber!,
+    }
 
-      email: this.form.value.email!,
+    const ids = lines.map(
+      item => Number(item.id)
+    );
 
-      address: this.form.value.address!
+    // Duplicate products are not allowed by the backend.
+    if (
+      new Set(ids).size !== ids.length
+    ) {
 
-    };
+      return {
+        valid: false,
+        message:
+          'Your cart contains the same product more than once. Please keep only one entry for each product before checkout.'
+      };
 
-    this.busy.set(true);
+    }
 
-    const ids = [
-      ...new Set(lines.map(l => l.id))
-    ];
-
-    // Verify current product details from API
+    // Fetch current product details from backend.
     const details = await firstValueFrom(
 
       forkJoin(
 
         ids.map(id =>
+
           this.api.getProductDetails(id).pipe(
 
-            map((r: any) => r?.data ?? null),
+            map(
+              (response: any) =>
+                response?.data ?? response ?? null
+            ),
 
             catchError(() => of(null))
 
           )
+
         )
 
       )
 
     );
 
-    const byId = new Map<number, any>(
+    for (
+      let index = 0;
+      index < details.length;
+      index++
+    ) {
 
-      ids.map((id, i) => [id, details[i]])
+      const product = details[index];
+      const line = lines[index];
 
-    );
+      if (!product) {
 
-    const placed: InvoiceItem[] = [];
-
-    const problems: string[] = [];
-
-    let orderRef: string | number | undefined;
-
-    // Place individual product orders
-    for (const line of lines) {
-
-      const d = byId.get(line.id);
-
-      if (!d) {
-
-        problems.push(`${line.name}: could not be checked`);
-
-        continue;
+        return {
+          valid: false,
+          message:
+            `${line.name}: product details could not be loaded.`
+        };
 
       }
 
-      if (!d.isStock) {
+      if (!product.isStock) {
 
-        problems.push(`${line.name}: out of stock`);
-
-        continue;
-
-      }
-
-      let ok = 0;
-
-      // One API order per pair
-      for (let n = 0; n < line.qty; n++) {
-
-        try {
-
-          const res: any = await firstValueFrom(
-
-            this.api.placeOrder({
-
-              productId: d.productId ?? line.id,
-
-              brandId: d.brandId,
-
-              price: d.price,
-
-              ...customer
-
-            })
-
-          );
-
-          orderRef ??=
-            typeof res?.data === 'number'
-              ? res.data
-              : (
-                  res?.data?.orderId ??
-                  res?.data?.id ??
-                  res?.orderId
-                );
-
-          ok++;
-
-        } catch {
-
-          break;
-
-        }
+        return {
+          valid: false,
+          message:
+            `${line.name} is currently out of stock.`
+        };
 
       }
-
-      if (ok > 0) {
-
-        placed.push({
-
-          name: line.name,
-
-          brand: d.brandName,
-
-          size: line.size,
-
-          color: d.color,
-
-          qty: ok,
-
-          price: Number(d.price),
-
-          image: line.image
-
-        });
-
-      }
-
-      // Update cart only during normal cart checkout
-      if (!this.isDirectCheckout) {
-
-        if (ok === line.qty) {
-
-          this.cart.remove(line.id, line.size);
-
-        } else {
-
-          if (ok > 0) {
-
-            this.cart.setQty(
-              line.id,
-              line.qty - ok,
-              line.size
-            );
-
-          }
-
-          problems.push(
-            `${line.name}: ${ok} of ${line.qty} placed`
-          );
-
-        }
-
-      } else if (ok < line.qty) {
-
-        problems.push(
-          `${line.name}: ${ok} of ${line.qty} placed`
-        );
-
-      }
-
     }
 
-    this.busy.set(false);
+    return {
+      valid: true
+    };
+  }
 
-    // If all orders failed
-    if (placed.length === 0) {
+  // Place order - Buy Now and Cart Checkout
+  async placeOrder(): Promise<void> {
 
-      Swal.fire({
+    if (this.busy()) {
+      return;
+    }
 
-        icon: 'error',
+    const lines = this.checkoutItems();
 
-        title: 'Order failed',
+    const isDirectCheckout = this.isDirectCheckout;
 
-        text: problems.length
-          ? problems.join('. ')
-          : 'Something went wrong. Please try again.',
+    // Check products
+    if (!lines.length) {
+
+      await Swal.fire({
+
+        icon: 'warning',
+
+        title: 'No products',
+
+        text:
+          'Please select a product before placing your order.',
 
         confirmButtonColor: '#e10b1f'
 
       });
 
       return;
-
     }
 
-    // Generate invoice
-    const invoice = this.invoices.create(
+    // Validate delivery address
+    if (this.form.invalid) {
 
-      {
+      this.form.markAllAsTouched();
 
-        name: customer.customerName,
+      await Swal.fire({
 
-        mobile: customer.mobileNumber,
+        icon: 'warning',
 
-        email: customer.email,
+        title: 'Select delivery address',
 
-        address: customer.address
+        text:
+          'Please select one of your saved delivery addresses or add a new address from your profile.',
 
-      },
+        confirmButtonColor: '#e10b1f'
 
-      placed,
+      });
 
-      orderRef
+      return;
+    }
 
+    const addressId = Number(
+      this.form.controls.addressId.value
     );
 
-    // Order confirmation
-    await Swal.fire({
+    const address = this.addresses().find(
+      item => item.addressId === addressId
+    );
 
-      icon: problems.length ? 'warning' : 'success',
+    if (!address) {
 
-      title: problems.length
-        ? 'Order partly placed'
-        : 'Order placed!',
+      await Swal.fire({
 
-      text: problems.length
-        ? problems.join('. ') + '.'
-        : 'Your order has been placed successfully.',
+        icon: 'warning',
 
-      footer: `Invoice ${invoice.no} is ready`,
+        title: 'Invalid address',
 
-      confirmButtonText: 'View invoice',
+        text:
+          'Please select a valid saved delivery address.',
 
-      confirmButtonColor: '#e10b1f'
+        confirmButtonColor: '#e10b1f'
 
-    });
+      });
 
-    this.router.navigate([
-      '/invoice',
-      invoice.no
-    ]);
+      return;
+    }
 
+    this.busy.set(true);
+
+    try {
+
+      // Validate product availability and quantities
+      const validation =
+        await this.validateProducts(lines);
+
+      if (!validation.valid) {
+
+        await Swal.fire({
+
+          icon: 'warning',
+
+          title: 'Please check your order',
+
+          text: validation.message,
+
+          confirmButtonColor: '#e10b1f'
+
+        });
+
+        return;
+      }
+
+      // Prepare backend request
+      const request = {
+
+        addressId,
+
+        paymentMethod: 'COD',
+
+        items: lines.map(item => ({
+
+          productId: Number(item.id),
+
+          quantity: Number(item.qty)
+
+        }))
+
+      };
+
+      // Both Buy Now and Cart Checkout use the same API.
+      const response: any = await firstValueFrom(
+        this.checkoutApi.placeOrder(request)
+      );
+
+      const result = response?.data ?? response;
+
+      const orderId = Number(
+        result?.orderId
+      );
+
+      if (
+        !orderId ||
+        orderId <= 0
+      ) {
+
+        throw new Error(
+
+          response?.message ??
+          'The server did not return a valid order ID.'
+
+        );
+
+      }
+
+      // Clear cart only after successful cart checkout.
+      if (!isDirectCheckout) {
+        this.cart.clear();
+      }
+
+      // Show success message
+      await Swal.fire({
+
+        icon: 'success',
+
+        title: 'Order placed!',
+
+        text:
+          'Your order has been placed successfully.',
+
+        footer:
+          `Order ${result?.orderNumber ?? orderId}`,
+
+        confirmButtonText: 'View invoice',
+
+        confirmButtonColor: '#e10b1f',
+
+        allowOutsideClick: false
+
+      });
+
+      // Navigate to invoice
+      await this.router.navigate([
+        '/invoice',
+        orderId
+      ]);
+
+    } catch (error: any) {
+
+      console.error(
+        'Checkout error:',
+        error
+      );
+
+      const message =
+
+        error?.error?.message ??
+
+        error?.error?.title ??
+
+        error?.message ??
+
+        'Something went wrong while placing your order. Please try again.';
+
+      await Swal.fire({
+
+        icon: 'error',
+
+        title: 'Order failed',
+
+        text: message,
+
+        confirmButtonColor: '#e10b1f'
+
+      });
+
+    } finally {
+
+      this.busy.set(false);
+
+    }
   }
-
 }

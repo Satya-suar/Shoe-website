@@ -833,6 +833,77 @@
   font-size: 0.78rem;
 }
 
+
+/* =====================================
+   ADMIN PANEL HEADER SHORTCUT
+===================================== */
+
+.admin-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  white-space: nowrap;
+  transition: background .25s ease,
+              color .25s ease,
+              transform .25s ease;
+}
+
+.admin-shortcut i {
+  font-size: 15px;
+}
+
+.admin-shortcut:hover {
+  background: #9e2638;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* Admin link inside profile dropdown */
+
+.admin-menu-item {
+  color: #9e2638 !important;
+  font-weight: 750;
+}
+
+.admin-menu-item .dd-ic {
+  color: #9e2638;
+}
+
+.admin-menu-item:hover {
+  background: rgba(158, 38, 56, .08);
+}
+
+/* Admin shortcut responsive */
+
+@media (max-width: 575px) {
+
+  .admin-shortcut {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .admin-shortcut span {
+    display: none;
+  }
+
+  .admin-shortcut i {
+    font-size: 16px;
+  }
+
+}
+
+
 /* ---------- Responsive ---------- */
 @media (max-width: 991.98px) {
   /* smooth height animation: the grid row goes from 0fr to 1fr */
