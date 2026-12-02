@@ -1,5 +1,5 @@
 
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -9,9 +9,10 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { timer } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../Common-Service/auth.service';
 
-// Confirm password must match password
 function matchPasswords(group: AbstractControl): ValidationErrors | null {
   const pass = group.get('password')?.value;
   const confirm = group.get('confirm')?.value;
@@ -33,11 +34,31 @@ export class RegisterPageComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
   showPassword = signal(false);
   showConfirm = signal(false);
+
   loading = signal(false);
+  resendLoading = signal(false);
+
   error = signal('');
+  success = signal('');
+
+  otpStep = signal(false);
+  challengeId = signal('');
+  maskedEmail = signal('');
+
+  otpExpiryText = signal('05:00');
+  resendSeconds = signal(0);
+
+  private expiresAtUtc = '';
+  private resendAvailableAtUtc = '';
+
+  otpControl = this.fb.nonNullable.control('', [
+    Validators.required,
+    Validators.pattern(/^[0-9]{6}$/)
+  ]);
 
   form = this.fb.nonNullable.group(
     {
@@ -92,12 +113,17 @@ export class RegisterPageComponent {
     }
   );
 
+  constructor() {
+    timer(0, 1000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.updateCountdown());
+  }
+
   get f() {
     return this.form.controls;
   }
 
   strength(): number {
-
     const p = this.f.password.value;
 
     if (!p) return 0;
@@ -116,17 +142,25 @@ export class RegisterPageComponent {
     return ['', 'Weak', 'Fair', 'Good', 'Strong'][this.strength()];
   }
 
+  // First action: send OTP
   submit(): void {
+    if (this.otpStep()) {
+      this.completeRegistration();
+    } else {
+      this.sendOtp();
+    }
+  }
 
+  sendOtp(): void {
     if (this.loading()) return;
+
+    this.error.set('');
+    this.success.set('');
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-
-    this.loading.set(true);
-    this.error.set('');
 
     const {
       name,
@@ -136,36 +170,176 @@ export class RegisterPageComponent {
       confirm
     } = this.form.getRawValue();
 
-    this.auth.register({
+    this.loading.set(true);
+
+    this.auth.startRegistration({
       name,
       email,
       mobile,
       password,
       confirmPassword: confirm
     }).subscribe({
+      next: response => {
+        this.loading.set(false);
 
-      next: () => {
-        this.router.navigateByUrl(this.safeReturnUrl());
+        this.challengeId.set(response.challengeId);
+        this.maskedEmail.set(response.maskedEmail);
+
+        this.expiresAtUtc = response.expiresAtUtc;
+        this.resendAvailableAtUtc = response.resendAvailableAtUtc;
+
+        this.otpControl.reset('');
+        this.otpStep.set(true);
+
+        // Lock details after OTP is requested.
+        this.form.disable();
+
+        this.success.set(
+          `A verification code has been sent to ${response.maskedEmail}.`
+        );
+
+        this.updateCountdown();
       },
 
       error: (err: HttpErrorResponse) => {
-
         this.loading.set(false);
-
-        this.error.set(
-          err.status === 0
-            ? 'We could not reach the server. Please check your connection.'
-            : err.error?.message ??
-              err.message ??
-              'We could not create your account. Please try again.'
-        );
+        this.error.set(this.getErrorMessage(err));
       }
     });
   }
 
-  // Only allow in-app return URLs
-  private safeReturnUrl(): string {
+  // Second action: verify OTP and create account
+  completeRegistration(): void {
+    if (this.loading()) return;
 
+    this.error.set('');
+    this.success.set('');
+
+    if (this.otpControl.invalid) {
+      this.otpControl.markAsTouched();
+      return;
+    }
+
+    this.loading.set(true);
+
+    this.auth.verifyRegistration(
+      this.challengeId(),
+      this.otpControl.value
+    ).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigateByUrl(this.safeReturnUrl());
+      },
+
+      error: (err: HttpErrorResponse) => {
+        this.loading.set(false);
+        this.error.set(this.getErrorMessage(err));
+      }
+    });
+  }
+
+  // Resend OTP after backend cooldown
+  resendOtp(): void {
+    if (
+      this.resendLoading() ||
+      !this.challengeId() ||
+      this.resendSeconds() > 0
+    ) {
+      return;
+    }
+
+    this.error.set('');
+    this.success.set('');
+    this.resendLoading.set(true);
+
+    this.auth.resendRegistrationOtp(this.challengeId()).subscribe({
+      next: response => {
+        this.resendLoading.set(false);
+
+        this.challengeId.set(response.challengeId);
+        this.maskedEmail.set(response.maskedEmail);
+
+        this.expiresAtUtc = response.expiresAtUtc;
+        this.resendAvailableAtUtc = response.resendAvailableAtUtc;
+
+        this.otpControl.reset('');
+
+        this.success.set('A new verification code has been sent.');
+        this.updateCountdown();
+      },
+
+      error: (err: HttpErrorResponse) => {
+        this.resendLoading.set(false);
+        this.error.set(this.getErrorMessage(err));
+      }
+    });
+  }
+
+  // Return to details if the user entered the wrong email.
+  editDetails(): void {
+    this.form.enable();
+
+    this.otpStep.set(false);
+    this.challengeId.set('');
+    this.maskedEmail.set('');
+
+    this.otpControl.reset('');
+    this.error.set('');
+    this.success.set('');
+
+    this.expiresAtUtc = '';
+    this.resendAvailableAtUtc = '';
+
+    this.otpExpiryText.set('05:00');
+    this.resendSeconds.set(0);
+  }
+
+  private updateCountdown(): void {
+    if (!this.otpStep()) return;
+
+    const now = Date.now();
+
+    if (this.expiresAtUtc) {
+      const expirySeconds = Math.max(
+        0,
+        Math.ceil((Date.parse(this.expiresAtUtc) - now) / 1000)
+      );
+
+      this.otpExpiryText.set(this.formatTime(expirySeconds));
+
+      if (expirySeconds === 0) {
+        this.error.set('Your OTP has expired. Please request a new OTP.');
+      }
+    }
+
+    if (this.resendAvailableAtUtc) {
+      const seconds = Math.max(
+        0,
+        Math.ceil((Date.parse(this.resendAvailableAtUtc) - now) / 1000)
+      );
+
+      this.resendSeconds.set(seconds);
+    }
+  }
+
+  private formatTime(totalSeconds: number): string {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  private getErrorMessage(err: HttpErrorResponse): string {
+    if (err.status === 0) {
+      return 'We could not reach the server. Please check your connection.';
+    }
+
+    return err.error?.message ??
+      err.message ??
+      'Something went wrong. Please try again.';
+  }
+
+  private safeReturnUrl(): string {
     const url = this.route.snapshot.queryParamMap.get('returnUrl');
 
     return url && url.startsWith('/') && !url.startsWith('//')

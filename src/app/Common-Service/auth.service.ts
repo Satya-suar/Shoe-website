@@ -36,6 +36,19 @@ export interface RegisterRequest {
   password: string;
   confirmPassword: string;
 }
+export interface RegistrationOtpResponse {
+  challengeId: string;
+  maskedEmail: string;
+  expiresAtUtc: string;
+  resendAvailableAtUtc: string;
+}
+
+export interface LoginOtpResponse {
+  challengeId: string;
+  maskedEmail: string;
+  expiresAtUtc: string;
+  resendAvailableAtUtc: string;
+}
 
 interface ApiResponse<T> {
   success: boolean;
@@ -150,62 +163,142 @@ export class AuthService {
     };
   }
 
+ // =====================================
+// LOGIN OTP - STEP 1
+// POST: api/Auth/login/start
+// =====================================
+
+startLogin(req: LoginRequest): Observable<LoginOtpResponse> {
+
+  return this.http.post<ApiResponse<LoginOtpResponse>>(
+    `${AUTH_CONFIG.apiRoot}/Auth/login/start`,
+    {
+      email: req.email.trim(),
+      password: req.password
+    }
+  ).pipe(
+    map(response => {
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Unable to start login.');
+      }
+
+      return response.data;
+    })
+  );
+}
+
+
+// =====================================
+// LOGIN OTP - STEP 2
+// POST: api/Auth/login/verify
+// =====================================
+
+verifyLogin(
+  challengeId: string,
+  otp: string,
+  remember: boolean
+): Observable<AuthUser> {
+
+  return this.http.post<ApiResponse<BackendAuthResponse>>(
+    `${AUTH_CONFIG.apiRoot}/Auth/login/verify`,
+    {
+      challengeId,
+      otp: otp.trim()
+    }
+  ).pipe(
+    map(response => this.mapAuthResponse(response)),
+
+    tap(res => {
+      this.save(
+        {
+          token: res.token,
+          user: res.user
+        },
+        remember
+      );
+    }),
+
+    map(res => res.user)
+  );
+}
+
+
+// =====================================
+// RESEND LOGIN OTP
+// POST: api/Auth/resend-otp
+// =====================================
+
+resendLoginOtp(
+  challengeId: string
+): Observable<LoginOtpResponse> {
+
+  return this.http.post<ApiResponse<LoginOtpResponse>>(
+    `${AUTH_CONFIG.apiRoot}/Auth/resend-otp`,
+    {
+      challengeId
+    }
+  ).pipe(
+    map(response => {
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Unable to resend OTP.');
+      }
+
+      return response.data;
+    })
+  );
+}
+  
   // =====================================
-  // LOGIN
-  // POST: api/Auth/login
+  // REGISTRATION OTP - STEP 1
+  // POST: api/Auth/register/start
   // =====================================
 
-  login(req: LoginRequest): Observable<AuthUser> {
+  startRegistration(
+    req: RegisterRequest
+  ): Observable<RegistrationOtpResponse> {
 
-    const request$: Observable<AuthResponse> = AUTH_CONFIG.useMock
-      ? this.mockLogin(req)
-      : this.http.post<ApiResponse<BackendAuthResponse>>(
-          AUTH_CONFIG.apiRoot + AUTH_CONFIG.endpoints.login,
-          {
-            email: req.email.trim(),
-            password: req.password
-          }
-        ).pipe(
-          map(response => this.mapAuthResponse(response))
-        );
+    return this.http.post<ApiResponse<RegistrationOtpResponse>>(
+      `${AUTH_CONFIG.apiRoot}/Auth/register/start`,
+      {
+        fullName: req.name.trim(),
+        email: req.email.trim(),
+        mobileNumber: req.mobile?.trim() || null,
+        password: req.password,
+        confirmPassword: req.confirmPassword
+      }
+    ).pipe(
+      map(response => {
+        if (!response.success || !response.data) {
+          throw new Error(
+            response.message || 'Unable to send verification OTP.'
+          );
+        }
 
-    return request$.pipe(
-      tap(res => {
-        this.save(
-          {
-            token: res.token,
-            user: res.user
-          },
-          req.remember
-        );
-      }),
-      map(res => res.user)
+        return response.data;
+      })
     );
   }
 
+
   // =====================================
-  // REGISTER
-  // POST: api/Auth/register
+  // REGISTRATION OTP - STEP 2
+  // POST: api/Auth/register/verify
   // =====================================
 
-  register(req: RegisterRequest): Observable<AuthUser> {
+  verifyRegistration(
+    challengeId: string,
+    otp: string
+  ): Observable<AuthUser> {
 
-    const request$: Observable<AuthResponse> = AUTH_CONFIG.useMock
-      ? this.mockRegister(req)
-      : this.http.post<ApiResponse<BackendAuthResponse>>(
-          AUTH_CONFIG.apiRoot + AUTH_CONFIG.endpoints.register,
-          {
-            fullName: req.name.trim(),
-            email: req.email.trim(),
-            mobileNumber: req.mobile?.trim() || null,
-            password: req.password,
-            confirmPassword: req.confirmPassword
-          }
-        ).pipe(
-          map(response => this.mapAuthResponse(response))
-        );
+    return this.http.post<ApiResponse<BackendAuthResponse>>(
+      `${AUTH_CONFIG.apiRoot}/Auth/register/verify`,
+      {
+        challengeId: challengeId,
+        otp: otp.trim()
+      }
+    ).pipe(
+      map(response => this.mapAuthResponse(response)),
 
-    return request$.pipe(
       tap(res => {
         this.save(
           {
@@ -215,9 +308,39 @@ export class AuthService {
           true
         );
       }),
+
       map(res => res.user)
     );
   }
+
+
+  // =====================================
+  // RESEND REGISTRATION OTP
+  // POST: api/Auth/resend-otp
+  // =====================================
+
+  resendRegistrationOtp(
+    challengeId: string
+  ): Observable<RegistrationOtpResponse> {
+
+    return this.http.post<ApiResponse<RegistrationOtpResponse>>(
+      `${AUTH_CONFIG.apiRoot}/Auth/resend-otp`,
+      {
+        challengeId: challengeId
+      }
+    ).pipe(
+      map(response => {
+        if (!response.success || !response.data) {
+          throw new Error(
+            response.message || 'Unable to resend OTP.'
+          );
+        }
+
+        return response.data;
+      })
+    );
+  }
+
 
   // =====================================
   // GET LOGGED-IN CUSTOMER

@@ -1,4 +1,4 @@
-/* ===== SHARED by login + register: brand side, card shell, fields, buttons ===== */
+/* ===== REGISTER PAGE — synced with login page styles ===== */
 :host {
   display: block;
   --red: var(--crimson, #b3121f);
@@ -352,8 +352,7 @@
   font-style: italic;
 }
 
-/* rotating word: FIXED. The row height is one fixed rem value shared by the
-   window and every word, so words are no longer cut off */
+/* rotating word: row height is one fixed rem value shared by the window and every word */
 .rot-line {
   display: flex;
   align-items: center;
@@ -512,6 +511,11 @@
   border-color: #8a6d1f;
   background: rgba(138, 109, 31, 0.1);
   color: #5f4a12;
+}
+.auth-alert.success {
+  border-color: #1b8a4a;
+  background: rgba(27, 138, 74, 0.1);
+  color: #14693a;
 }
 
 /* fields: each cell reserves room for its error so the card never grows */
@@ -892,7 +896,7 @@
   color: var(--red-bright);
 }
 
-/* Register-only pieces. Everything else lives in auth-shared.css */
+/* ---------- REGISTER-ONLY PIECES ---------- */
 .meter-cell {
   display: flex;
   align-items: flex-end;
@@ -967,21 +971,155 @@
   font-weight: 600;
 }
 
-@media (max-height: 760px) and (min-width: 992px) {
-  .meter-row {
-    height: 48px;
-    margin-bottom: 18px;
-  }
+/* ---------- OTP STEP (same look as login) ---------- */
+.otp-panel {
+  margin: 14px 0 18px;
+  padding: 18px;
+  border: 1px solid rgba(179, 18, 31, 0.28);
+  border-radius: 4px;
+  background: rgba(179, 18, 31, 0.05);
 }
-@media (max-width: 575.98px) {
-  .meter-cell {
-    padding-bottom: 8px;
-  }
-  .meter-row {
-    height: auto;
-    margin-bottom: 0;
-  }
+.otp-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
 }
+.otp-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--red);
+  border-radius: 3px;
+  background: rgba(179, 18, 31, 0.08);
+  color: var(--red);
+  font-size: 1.3rem;
+}
+.otp-heading h3 {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.otp-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.otp-heading strong {
+  color: var(--ink);
+}
+
+.otp-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--pline);
+  border-radius: 3px;
+  background: #fff;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.otp-field:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 0 4px rgba(179, 18, 31, 0.12);
+}
+.otp-field.invalid {
+  border-color: var(--red);
+  background: #fff6f6;
+}
+.otp-field > i {
+  color: #a79d8a;
+  font-size: 1.05rem;
+  transition: color 0.25s;
+}
+.otp-field:focus-within > i {
+  color: var(--red);
+}
+.otp-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+.otp-field input::placeholder {
+  color: #8d8472;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.otp-panel .field-error {
+  position: static;
+  margin: 6px 0 0;
+}
+
+.otp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.otp-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.otp-meta > span i {
+  color: var(--red);
+}
+.otp-meta strong {
+  color: var(--ink);
+}
+.otp-resend,
+.otp-edit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.otp-resend {
+  color: var(--red);
+}
+.otp-resend:disabled,
+.otp-edit:disabled {
+  color: #9a9185;
+  cursor: not-allowed;
+}
+.otp-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.otp-edit:hover:not(:disabled) {
+  color: var(--red);
+}
+
 /* ---------- RESPONSIVE ---------- */
 @media (max-height: 760px) and (min-width: 992px) {
   .brand-perks,
@@ -995,6 +1133,14 @@
   }
   .cell {
     padding-bottom: 18px;
+  }
+  .meter-row {
+    height: 48px;
+    margin-bottom: 18px;
+  }
+  .otp-panel {
+    padding: 14px;
+    margin: 8px 0 12px;
   }
 }
 @media (max-width: 991.98px) {
@@ -1037,6 +1183,23 @@
     width: 44px;
     height: 44px;
     font-size: 1.2rem;
+  }
+  .meter-cell {
+    padding-bottom: 8px;
+  }
+  .meter-row {
+    height: auto;
+    margin-bottom: 0;
+  }
+  .otp-panel {
+    padding: 14px;
+  }
+  .otp-meta {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .otp-field input {
+    letter-spacing: 0.3em;
   }
 }
 @media (prefers-reduced-motion: reduce) {

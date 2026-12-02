@@ -1,18 +1,20 @@
+
 <section class="auth-page">
 
-  <!-- ============ Brand side (identical on login + register) ============ -->
+  <!-- ============ BRAND SIDE ============ -->
   <aside class="auth-brand" aria-hidden="false">
+
     <div class="blob b1" aria-hidden="true"></div>
     <div class="blob b2" aria-hidden="true"></div>
     <div class="grid-lines" aria-hidden="true"></div>
 
     <div class="diamonds" aria-hidden="true">
-      <span style="--x: 8%;  --s: 10px; --t: 15s; --d: 0s"></span>
-      <span style="--x: 22%; --s: 6px;  --t: 12s; --d: 3s"></span>
+      <span style="--x: 8%; --s: 10px; --t: 15s; --d: 0s"></span>
+      <span style="--x: 22%; --s: 6px; --t: 12s; --d: 3s"></span>
       <span style="--x: 38%; --s: 14px; --t: 18s; --d: 1s"></span>
-      <span style="--x: 55%; --s: 8px;  --t: 13s; --d: 5s"></span>
+      <span style="--x: 55%; --s: 8px; --t: 13s; --d: 5s"></span>
       <span style="--x: 70%; --s: 12px; --t: 16s; --d: 2s"></span>
-      <span style="--x: 84%; --s: 7px;  --t: 11s; --d: 6s"></span>
+      <span style="--x: 84%; --s: 7px; --t: 11s; --d: 6s"></span>
       <span style="--x: 93%; --s: 11px; --t: 17s; --d: 4s"></span>
     </div>
 
@@ -22,19 +24,34 @@
     </a>
 
     <div class="brand-center">
+
       <div class="seal" aria-hidden="true">
         <svg viewBox="0 0 220 220" class="seal-ring">
-          <defs><path id="sealArc" d="M110,110 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0" /></defs>
+          <defs>
+            <path
+              id="sealArc"
+              d="M110,110 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"
+            />
+          </defs>
+
           <circle cx="110" cy="110" r="106" class="r1" />
           <circle cx="110" cy="110" r="64" class="r2" />
+
           <text>
-            <textPath href="#sealArc" textLength="535" lengthAdjust="spacing">LUXEKART &#8226; AUTHENTICATED &#8226; PREMIUM &#8226; GENUINE &#8226; LUXEKART &#8226;</textPath>
+            <textPath
+              href="#sealArc"
+              textLength="535"
+              lengthAdjust="spacing">
+              LUXEKART &#8226; AUTHENTICATED &#8226; PREMIUM &#8226; GENUINE &#8226; LUXEKART &#8226;
+            </textPath>
           </text>
         </svg>
+
         <span class="seal-core">LK</span>
       </div>
 
       <span class="eyebrow">Create account</span>
+
       <h1>
         <span class="ln"><span>Join the house</span></span>
         <span class="ln"><span>of <em>luxury.</em></span></span>
@@ -42,6 +59,7 @@
 
       <p class="rot-line">
         Discover
+
         <span class="rotator">
           <span class="rot-track">
             <span>Watches</span>
@@ -53,118 +71,525 @@
           </span>
         </span>
       </p>
+
     </div>
 
     <ul class="brand-perks">
-      <li style="--n: 0"><i class="bi bi-patch-check-fill"></i> 100% authenticated</li>
-      <li style="--n: 1"><i class="bi bi-truck"></i> Insured delivery</li>
-      <li style="--n: 2"><i class="bi bi-arrow-repeat"></i> 7-day returns</li>
+      <li style="--n: 0">
+        <i class="bi bi-patch-check-fill"></i>
+        100% authenticated
+      </li>
+
+      <li style="--n: 1">
+        <i class="bi bi-truck"></i>
+        Insured delivery
+      </li>
+
+      <li style="--n: 2">
+        <i class="bi bi-arrow-repeat"></i>
+        7-day returns
+      </li>
     </ul>
+
   </aside>
 
-  <!-- ============ Form side ============ -->
+
+  <!-- ============ FORM SIDE ============ -->
   <div class="auth-form-wrap">
-    <form class="auth-card wide" [class.shake]="error()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
+    <form
+      class="auth-card wide"
+      [class.shake]="error()"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate>
+
+      <!-- ============ CARD HEADER ============ -->
       <div class="card-top rv" style="--d: .05s">
-        <span class="card-icon"><i class="bi bi-person-plus"></i></span>
-        <div>
-          <span class="eyebrow">Register</span>
-          <h2>Create your account</h2>
-        </div>
-      </div>
-      <p class="auth-sub rv" style="--d: .12s">It takes less than a minute.</p>
 
+        <span class="card-icon">
+          <i class="bi"
+             [class.bi-person-plus]="!otpStep()"
+             [class.bi-envelope-check]="otpStep()">
+          </i>
+        </span>
+
+        <div>
+          <span class="eyebrow">
+            {{ otpStep() ? 'Email verification' : 'Register' }}
+          </span>
+
+          <h2>
+            {{ otpStep() ? 'Verify your email' : 'Create your account' }}
+          </h2>
+        </div>
+
+      </div>
+
+      <p class="auth-sub rv" style="--d: .12s">
+        @if (otpStep()) {
+          One final step to join the LuxeKart experience.
+        } @else {
+          It takes less than a minute.
+        }
+      </p>
+
+
+      <!-- ============ ERROR MESSAGE ============ -->
       @if (error()) {
-        <div class="auth-alert error" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ error() }}</div>
+        <div class="auth-alert error" role="alert">
+          <i class="bi bi-exclamation-octagon"></i>
+          {{ error() }}
+        </div>
       }
 
-      <div class="grid">
-      <div class="cell rv" style="--d: 0.16s">
-        <div class="fld" [class.invalid]="f['name'].touched && f['name'].invalid">
-          <i class="bi bi-person"></i>
-          <input id="r-name" type="text" formControlName="name" autocomplete="name" placeholder=" ">
-          <label for="r-name">Full name</label>
-          <span class="bar"></span>
-        </div>
-        @if (f['name'].touched && f['name'].invalid) { <p class="field-error">Enter your full name.</p> }
-      </div>
-      <div class="cell rv" style="--d: 0.2s">
-        <div class="fld" [class.invalid]="f['email'].touched && f['email'].invalid">
-          <i class="bi bi-envelope"></i>
-          <input id="r-email" type="email" formControlName="email" autocomplete="email" placeholder=" ">
-          <label for="r-email">Email address</label>
-          <span class="bar"></span>
-        </div>
-        @if (f['email'].touched && f['email'].invalid) { <p class="field-error">Enter a valid email.</p> }
-      </div>
-      <div class="cell rv" style="--d: 0.24s">
-        <div class="fld" [class.invalid]="f['mobile'].touched && f['mobile'].invalid">
-          <i class="bi bi-phone"></i>
-          <input id="r-mobile" type="tel" formControlName="mobile" autocomplete="tel" placeholder=" ">
-          <label for="r-mobile">Mobile <em>(optional)</em></label>
-          <span class="bar"></span>
-        </div>
-        @if (f['mobile'].touched && f['mobile'].invalid) { <p class="field-error">Use 7 to 15 digits.</p> }
-      </div>
-      <div class="cell rv" style="--d: 0.28s">
-        <div class="fld" [class.invalid]="f['password'].touched && f['password'].invalid">
-          <i class="bi bi-lock"></i>
-          <input id="r-pass" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" placeholder=" ">
-          <label for="r-pass">Password</label>
-          <button type="button" class="eye" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-            (click)="showPassword.set(!showPassword())">
-            <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
-          </button>
-          <span class="bar"></span>
-        </div>
-        @if (f['password'].touched && f['password'].invalid) { <p class="field-error">8+ characters, a letter and a number.</p> }
-      </div>
-      <div class="cell rv" style="--d: 0.32s">
-        <div class="fld" [class.invalid]="f['confirm'].touched && (f['confirm'].invalid || form.hasError('mismatch'))">
-          <i class="bi bi-shield-lock"></i>
-          <input id="r-confirm" [type]="showConfirm() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" placeholder=" ">
-          <label for="r-confirm">Confirm password</label>
-          <button type="button" class="eye" [attr.aria-label]="showConfirm() ? 'Hide password' : 'Show password'"
-            (click)="showConfirm.set(!showConfirm())">
-            <i class="bi" [class.bi-eye]="!showConfirm()" [class.bi-eye-slash]="showConfirm()"></i>
-          </button>
-          <span class="bar"></span>
-        </div>
-        @if (f['confirm'].touched && form.hasError('mismatch')) { <p class="field-error">Passwords do not match.</p> }
-        @else if (f['confirm'].touched && f['confirm'].invalid) { <p class="field-error">Confirm your password.</p> }
-      </div>
 
-        <!-- strength meter beside confirm -->
-        <div class="cell meter-cell rv" style="--d: .36s">
-          <div class="meter-row">
-            <div class="meter" [attr.data-level]="strength()" aria-hidden="true">
-              <span></span><span></span><span></span><span></span>
+      <!-- ============ SUCCESS MESSAGE ============ -->
+      @if (success()) {
+        <div class="auth-alert success" role="status">
+          <i class="bi bi-check-circle"></i>
+          {{ success() }}
+        </div>
+      }
+
+
+      <!-- ================================================= -->
+      <!-- STEP 1: REGISTRATION DETAILS                       -->
+      <!-- ================================================= -->
+
+      @if (!otpStep()) {
+
+        <div class="grid">
+
+          <!-- FULL NAME -->
+          <div class="cell rv" style="--d: 0.16s">
+
+            <div
+              class="fld"
+              [class.invalid]="f['name'].touched && f['name'].invalid">
+
+              <i class="bi bi-person"></i>
+
+              <input
+                id="r-name"
+                type="text"
+                formControlName="name"
+                autocomplete="name"
+                placeholder=" ">
+
+              <label for="r-name">Full name</label>
+
+              <span class="bar"></span>
             </div>
-            <small class="meter-label" [attr.data-level]="strength()">
-              {{ strength() ? strengthLabel() : 'Password strength' }}
-            </small>
+
+            @if (f['name'].touched && f['name'].invalid) {
+              <p class="field-error">
+                Enter your full name.
+              </p>
+            }
+
           </div>
+
+
+          <!-- EMAIL -->
+          <div class="cell rv" style="--d: 0.20s">
+
+            <div
+              class="fld"
+              [class.invalid]="f['email'].touched && f['email'].invalid">
+
+              <i class="bi bi-envelope"></i>
+
+              <input
+                id="r-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder=" ">
+
+              <label for="r-email">Email address</label>
+
+              <span class="bar"></span>
+            </div>
+
+            @if (f['email'].touched && f['email'].invalid) {
+              <p class="field-error">
+                Enter a valid email.
+              </p>
+            }
+
+          </div>
+
+
+          <!-- MOBILE -->
+          <div class="cell rv" style="--d: 0.24s">
+
+            <div
+              class="fld"
+              [class.invalid]="f['mobile'].touched && f['mobile'].invalid">
+
+              <i class="bi bi-phone"></i>
+
+              <input
+                id="r-mobile"
+                type="tel"
+                formControlName="mobile"
+                autocomplete="tel"
+                placeholder=" ">
+
+              <label for="r-mobile">
+                Mobile <em>(optional)</em>
+              </label>
+
+              <span class="bar"></span>
+            </div>
+
+            @if (f['mobile'].touched && f['mobile'].invalid) {
+              <p class="field-error">
+                Use 7 to 20 valid characters.
+              </p>
+            }
+
+          </div>
+
+
+          <!-- PASSWORD -->
+          <div class="cell rv" style="--d: 0.28s">
+
+            <div
+              class="fld"
+              [class.invalid]="f['password'].touched && f['password'].invalid">
+
+              <i class="bi bi-lock"></i>
+
+              <input
+                id="r-pass"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="new-password"
+                placeholder=" ">
+
+              <label for="r-pass">Password</label>
+
+              <button
+                type="button"
+                class="eye"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                (click)="showPassword.set(!showPassword())">
+
+                <i
+                  class="bi"
+                  [class.bi-eye]="!showPassword()"
+                  [class.bi-eye-slash]="showPassword()">
+                </i>
+
+              </button>
+
+              <span class="bar"></span>
+            </div>
+
+            @if (f['password'].touched && f['password'].invalid) {
+              <p class="field-error">
+                8+ characters, a letter and a number.
+              </p>
+            }
+
+          </div>
+
+
+          <!-- CONFIRM PASSWORD -->
+          <div class="cell rv" style="--d: 0.32s">
+
+            <div
+              class="fld"
+              [class.invalid]="f['confirm'].touched && (f['confirm'].invalid || form.hasError('mismatch'))">
+
+              <i class="bi bi-shield-lock"></i>
+
+              <input
+                id="r-confirm"
+                [type]="showConfirm() ? 'text' : 'password'"
+                formControlName="confirm"
+                autocomplete="new-password"
+                placeholder=" ">
+
+              <label for="r-confirm">
+                Confirm password
+              </label>
+
+              <button
+                type="button"
+                class="eye"
+                [attr.aria-label]="showConfirm() ? 'Hide password' : 'Show password'"
+                (click)="showConfirm.set(!showConfirm())">
+
+                <i
+                  class="bi"
+                  [class.bi-eye]="!showConfirm()"
+                  [class.bi-eye-slash]="showConfirm()">
+                </i>
+
+              </button>
+
+              <span class="bar"></span>
+            </div>
+
+            @if (f['confirm'].touched && form.hasError('mismatch')) {
+              <p class="field-error">
+                Passwords do not match.
+              </p>
+            }
+            @else if (f['confirm'].touched && f['confirm'].invalid) {
+              <p class="field-error">
+                Confirm your password.
+              </p>
+            }
+
+          </div>
+
+
+          <!-- PASSWORD STRENGTH -->
+          <div class="cell meter-cell rv" style="--d: .36s">
+
+            <div class="meter-row">
+
+              <div
+                class="meter"
+                [attr.data-level]="strength()"
+                aria-hidden="true">
+
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+
+              </div>
+
+              <small
+                class="meter-label"
+                [attr.data-level]="strength()">
+
+                {{ strength() ? strengthLabel() : 'Password strength' }}
+
+              </small>
+
+            </div>
+
+          </div>
+
         </div>
-      </div>
 
-      <label class="check terms rv" style="--d: .4s" [class.invalid]="f['terms'].touched && f['terms'].invalid">
-        <input type="checkbox" formControlName="terms">
-        <span class="box" aria-hidden="true"></span>
-        <span>I agree to the <a routerLink="/about" class="auth-link">Terms</a> and <a routerLink="/about" class="auth-link">Privacy Policy</a>.
-          @if (f['terms'].touched && f['terms'].invalid) { <b class="inline-error">Required to continue.</b> }
-        </span>
-      </label>
 
-      <button type="submit" class="auth-btn rv" style="--d: .44s" [disabled]="loading()">
-        <span class="sheen" aria-hidden="true"></span>
-        @if (loading()) { <span class="spin"></span> Creating your account... } @else { <span>Create account</span> <i class="bi bi-arrow-right"></i> }
-      </button>
+        <!-- ============ TERMS AND CONDITIONS ============ -->
+        <label
+          class="check terms rv"
+          style="--d: .4s"
+          [class.invalid]="f['terms'].touched && f['terms'].invalid">
 
+          <input
+            type="checkbox"
+            formControlName="terms">
+
+          <span class="box" aria-hidden="true"></span>
+
+          <span>
+            I agree to the
+
+            <a routerLink="/about" class="auth-link">
+              Terms
+            </a>
+
+            and
+
+            <a routerLink="/about" class="auth-link">
+              Privacy Policy
+            </a>.
+
+            @if (f['terms'].touched && f['terms'].invalid) {
+              <b class="inline-error">
+                Required to continue.
+              </b>
+            }
+
+          </span>
+
+        </label>
+
+
+        <!-- ============ SEND OTP BUTTON ============ -->
+        <button
+          type="submit"
+          class="auth-btn rv"
+          style="--d: .44s"
+          [disabled]="loading()">
+
+          <span class="sheen" aria-hidden="true"></span>
+
+          @if (loading()) {
+
+            <span class="spin"></span>
+            Sending verification OTP...
+
+          } @else {
+
+            <span>Send OTP</span>
+            <i class="bi bi-envelope-arrow-up"></i>
+
+          }
+
+        </button>
+
+      }
+
+
+      <!-- ================================================= -->
+      <!-- STEP 2: EMAIL OTP VERIFICATION                     -->
+      <!-- ================================================= -->
+
+      @if (otpStep()) {
+
+        <div class="otp-panel rv">
+
+          <!-- OTP INTRO -->
+          <div class="otp-heading">
+
+            <span class="otp-icon">
+              <i class="bi bi-envelope-check"></i>
+            </span>
+
+            <div>
+              <h3>Check your inbox</h3>
+
+              <p>
+                We've sent a 6-digit verification code to
+                <strong>{{ maskedEmail() }}</strong>
+              </p>
+            </div>
+
+          </div>
+
+
+          <!-- OTP INPUT -->
+          <div
+            class="otp-field"
+            [class.invalid]="otpControl.touched && otpControl.invalid">
+
+            <i class="bi bi-shield-lock"></i>
+
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="Enter 6-digit OTP"
+              [formControl]="otpControl">
+
+          </div>
+
+          @if (otpControl.touched && otpControl.invalid) {
+            <p class="field-error">
+              Please enter a valid 6-digit OTP.
+            </p>
+          }
+
+
+          <!-- OTP TIMER AND RESEND -->
+          <div class="otp-meta">
+
+            <span>
+              <i class="bi bi-clock-history"></i>
+              Code expires in
+              <strong>{{ otpExpiryText() }}</strong>
+            </span>
+
+            <button
+              type="button"
+              class="otp-resend"
+              [disabled]="resendSeconds() > 0 || resendLoading()"
+              (click)="resendOtp()">
+
+              @if (resendLoading()) {
+
+                Sending...
+
+              } @else if (resendSeconds() > 0) {
+
+                Resend in {{ resendSeconds() }}s
+
+              } @else {
+
+                Resend OTP
+
+              }
+
+            </button>
+
+          </div>
+
+
+          <!-- EDIT DETAILS -->
+          <button
+            type="button"
+            class="otp-edit"
+            (click)="editDetails()">
+
+            <i class="bi bi-pencil-square"></i>
+            Change registration details
+
+          </button>
+
+        </div>
+
+
+        <!-- ============ FINAL REGISTER BUTTON ============ -->
+        <button
+          type="submit"
+          class="auth-btn rv"
+          style="--d: .44s"
+          [disabled]="loading() || otpExpiryText() === '00:00'">
+
+          <span class="sheen" aria-hidden="true"></span>
+
+          @if (loading()) {
+
+            <span class="spin"></span>
+            Verifying OTP...
+
+          } @else {
+
+            <span>Verify OTP & Register</span>
+            <i class="bi bi-arrow-right"></i>
+
+          }
+
+        </button>
+
+      }
+
+
+      <!-- ============ BOTTOM LINKS ============ -->
       <div class="alt-row rv" style="--d: .5s">
-        <p class="auth-foot">Already a member? <a routerLink="/login" queryParamsHandling="preserve" class="auth-link">Sign in</a></p>
-        <a routerLink="/products" class="guest-btn"><i class="bi bi-gem"></i> Continue as guest</a>
+
+        <p class="auth-foot">
+          Already a member?
+
+          <a
+            routerLink="/login"
+            queryParamsHandling="preserve"
+            class="auth-link">
+            Sign in
+          </a>
+        </p>
+
+        <a routerLink="/products" class="guest-btn">
+          <i class="bi bi-gem"></i>
+          Continue as guest
+        </a>
+
       </div>
+
     </form>
+
   </div>
+
 </section>

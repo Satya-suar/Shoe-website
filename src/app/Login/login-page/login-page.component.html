@@ -62,74 +62,123 @@
     </ul>
   </aside>
 
-  <!-- ============ Form side ============ -->
+  <!-- ============ Form side (same card as register) ============ -->
   <div class="auth-form-wrap">
-    <form class="auth-card" [class.shake]="error()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form class="auth-card wide" [class.shake]="!!error()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
       <div class="card-top rv" style="--d: .05s">
-        <span class="card-icon"><i class="bi bi-person-lock"></i></span>
+        <span class="card-icon">
+          <i class="bi" [class.bi-person-lock]="!otpStep()" [class.bi-shield-lock]="otpStep()"></i>
+        </span>
         <div>
-          <span class="eyebrow">Sign in</span>
-          <h2>Your account</h2>
+          <span class="eyebrow">{{ otpStep() ? 'Email verification' : 'Sign in' }}</span>
+          <h2>{{ otpStep() ? 'Verify your identity' : 'Your account' }}</h2>
         </div>
       </div>
-      <p class="auth-sub rv" style="--d: .12s">Enter your details to continue.</p>
 
-      @if (expired) {
+      <p class="auth-sub rv" style="--d: .12s">
+        @if (otpStep()) { Enter the 6-digit code we sent to your email. } @else { Enter your details to continue. }
+      </p>
+
+      @if (expired && !otpStep()) {
         <div class="auth-alert info"><i class="bi bi-clock-history"></i> Your session expired. Please sign in again.</div>
       }
       @if (error()) {
         <div class="auth-alert error" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ error() }}</div>
       }
 
-      <!-- email -->
-      <div class="cell rv" style="--d: .18s">
-        <div class="fld" [class.invalid]="f['email'].touched && f['email'].invalid">
-          <i class="bi bi-envelope"></i>
-          <input id="l-email" type="email" formControlName="email" autocomplete="email" placeholder=" ">
-          <label for="l-email">Email address</label>
-          <span class="bar"></span>
-        </div>
-        @if (f['email'].touched && f['email'].invalid) { <p class="field-error">Enter a valid email.</p> }
-      </div>
+      <!-- ===== STEP 1: SIGN IN ===== -->
+      @if (!otpStep()) {
 
-      <!-- password -->
-      <div class="cell rv" style="--d: .25s">
-        <div class="fld" [class.invalid]="f['password'].touched && f['password'].invalid">
-          <i class="bi bi-lock"></i>
-          <input id="l-pass" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-            autocomplete="current-password" placeholder=" ">
-          <label for="l-pass">Password</label>
-          <button type="button" class="eye" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-            (click)="showPassword.set(!showPassword())">
-            <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
-          </button>
-          <span class="bar"></span>
-        </div>
-        @if (f['password'].touched && f['password'].invalid) { <p class="field-error">Password must be at least 6 characters.</p> }
-      </div>
+        <div class="grid">
 
-      <div class="auth-row rv" style="--d: .32s">
-        <label class="check">
-          <input type="checkbox" formControlName="remember">
-          <span class="box" aria-hidden="true"></span> Keep me signed in
-        </label>
-        <a routerLink="/contact" class="auth-link">Need help?</a>
-      </div>
-
-      <button type="submit" class="auth-btn rv" style="--d: .38s" [disabled]="loading()">
-        <span class="sheen" aria-hidden="true"></span>
-        @if (loading()) { <span class="spin"></span> Signing in... } @else { <span>Sign in</span> <i class="bi bi-arrow-right"></i> }
-      </button>
-
-      @if (useMock) {
-        <div class="demo-box rv" style="--d: .44s">
-          <div>
-            <strong>Demo mode</strong>
-            <small>{{ demo.email }} &nbsp;/&nbsp; {{ demo.password }}</small>
+          <div class="cell rv" style="--d: .16s">
+            <div class="fld" [class.invalid]="f['email'].touched && f['email'].invalid">
+              <i class="bi bi-envelope"></i>
+              <input id="l-email" type="email" formControlName="email" autocomplete="email" placeholder=" ">
+              <label for="l-email">Email address</label>
+              <span class="bar"></span>
+            </div>
+            @if (f['email'].touched && f['email'].invalid) { <p class="field-error">Enter a valid email.</p> }
           </div>
-          <button type="button" class="demo-fill" (click)="fillDemo()">Fill</button>
+
+          <div class="cell rv" style="--d: .2s">
+            <div class="fld" [class.invalid]="f['password'].touched && f['password'].invalid">
+              <i class="bi bi-lock"></i>
+              <input id="l-pass" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+                autocomplete="current-password" placeholder=" ">
+              <label for="l-pass">Password</label>
+              <button type="button" class="eye" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                (click)="showPassword.set(!showPassword())">
+                <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+              </button>
+              <span class="bar"></span>
+            </div>
+            @if (f['password'].touched && f['password'].invalid) { <p class="field-error">At least 6 characters.</p> }
+          </div>
+
         </div>
+
+        <div class="auth-row rv" style="--d: .26s">
+          <label class="check">
+            <input type="checkbox" formControlName="remember">
+            <span class="box" aria-hidden="true"></span> Keep me signed in
+          </label>
+          <a routerLink="/contact" class="auth-link">Need help?</a>
+        </div>
+
+        <button type="submit" class="auth-btn rv" style="--d: .32s" [disabled]="loading()">
+          <span class="sheen" aria-hidden="true"></span>
+          @if (loading()) { <span class="spin"></span> Checking details... } @else { <span>Continue</span> <i class="bi bi-arrow-right"></i> }
+        </button>
+
+        @if (useMock) {
+          <div class="demo-box rv" style="--d: .38s">
+            <div>
+              <strong>Demo mode</strong>
+              <small>{{ demo.email }} / {{ demo.password }}</small>
+            </div>
+            <button type="button" class="demo-fill" (click)="fillDemo()">Fill</button>
+          </div>
+        }
+
+      } @else {
+
+        <!-- ===== STEP 2: EMAIL OTP (identical panel to register) ===== -->
+        <div class="otp-panel rv">
+
+          <div class="otp-heading">
+            <span class="otp-icon"><i class="bi bi-envelope-check"></i></span>
+            <div>
+              <h3>Check your inbox</h3>
+              <p>We've sent a 6-digit verification code to <strong>{{ maskedEmail() }}</strong></p>
+            </div>
+          </div>
+
+          <div class="otp-field">
+            <i class="bi bi-shield-lock"></i>
+            <input id="login-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+              placeholder="Enter 6-digit OTP" aria-label="6-digit OTP" [value]="otp()" (input)="onOtpInput($event)">
+          </div>
+
+          <div class="otp-meta">
+            <span><i class="bi bi-clock-history"></i> Didn't receive the code?</span>
+            <button type="button" class="otp-resend" [disabled]="resendSeconds() > 0 || loading()" (click)="resendOtp()">
+              @if (resendSeconds() > 0) { Resend in {{ resendSeconds() }}s } @else { Resend OTP }
+            </button>
+          </div>
+
+          <button type="button" class="otp-edit" [disabled]="loading()" (click)="backToLogin()">
+            <i class="bi bi-arrow-left"></i> Back to sign in
+          </button>
+
+        </div>
+
+        <button type="submit" class="auth-btn rv" style="--d: .2s" [disabled]="loading() || otp().length !== 6">
+          <span class="sheen" aria-hidden="true"></span>
+          @if (loading()) { <span class="spin"></span> Verifying... } @else { <span>Verify and sign in</span> <i class="bi bi-arrow-right"></i> }
+        </button>
+
       }
 
       <div class="alt-row rv" style="--d: .5s">
