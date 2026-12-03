@@ -30,22 +30,23 @@ export class BrandsComponent implements OnInit {
     this.imageUrl = this.myService.imageUrl;
   }
 
-ngOnInit(): void {
-  this.myService.getBrands().subscribe({
-    next: (res) => {
-      const brands = res.data || [];
+  ngOnInit(): void {
+    this.myService.getBrands().subscribe({
+      next: (res) => {
+        const brands = res.data || [];
 
-      // Display a maximum of four brands
-      this.brandList = brands.slice(0, 4);
+        this.brandList = this.limit > 0
+          ? brands.slice(0, this.limit)
+          : brands;
 
-      this.isLoading = false;
-    },
-    error: (error) => {
-      console.error('Error loading brands:', error);
-      this.isLoading = false;
-    }
-  });
-}
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('Error loading brands:', error);
+        this.isLoading = false;
+      }
+    });
+  }
 
   get isAdmin(): boolean {
     return this.auth.isAdmin();
