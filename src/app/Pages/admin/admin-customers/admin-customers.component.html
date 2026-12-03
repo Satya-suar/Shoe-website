@@ -7,11 +7,23 @@
 </div>
 
 @if (error()) {
-  <div class="alert alert-error">{{ error() }}</div>
+  <div class="alert alert-error" role="alert">
+    <i class="bi bi-exclamation-octagon-fill alert-icon" aria-hidden="true"></i>
+    <div class="alert-body">
+      <strong>Something went wrong</strong>
+      <span>{{ error() }}</span>
+    </div>
+  </div>
 }
 
 @if (success()) {
-  <div class="alert alert-success">{{ success() }}</div>
+  <div class="alert alert-success" role="status">
+    <i class="bi bi-check-circle-fill alert-icon" aria-hidden="true"></i>
+    <div class="alert-body">
+      <strong>Done</strong>
+      <span>{{ success() }}</span>
+    </div>
+  </div>
 }
 
 <div class="summary-card">
@@ -106,9 +118,45 @@
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="7" class="empty-state">
-                No customers found.
+            <tr class="empty-row">
+              <td colspan="7" class="empty-cell">
+                <div class="empty-state">
+                  <div class="empty-icon" aria-hidden="true">
+                    @if (searchText) {
+                      <i class="bi bi-search"></i>
+                    } @else {
+                      <i class="bi bi-people"></i>
+                    }
+                  </div>
+
+                  @if (searchText) {
+                    <h3>No matching customers</h3>
+                    <p>
+                      We couldn't find any customer matching
+                      <strong>"{{ searchText }}"</strong>. Check the spelling or try a name, email or mobile number.
+                    </p>
+                    <button
+                      type="button"
+                      class="empty-action"
+                      (click)="searchText = ''; searchCustomers()"
+                    >
+                      <i class="bi bi-x-circle"></i> Clear search
+                    </button>
+                  } @else {
+                    <h3>No customers yet</h3>
+                    <p>
+                      Customer accounts will appear here as soon as shoppers
+                      register on your store.
+                    </p>
+                    <button
+                      type="button"
+                      class="empty-action"
+                      (click)="loadCustomers()"
+                    >
+                      <i class="bi bi-arrow-clockwise"></i> Refresh
+                    </button>
+                  }
+                </div>
               </td>
             </tr>
           }
@@ -117,31 +165,31 @@
     </div>
 
     @if (customers().length > 0) {
-    <nav class="pager" aria-label="Pagination">
-    <span class="pager-info">
-      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ customers().length }}</strong>
-    </span>
+      <nav class="pager" aria-label="Pagination">
+        <span class="pager-info">
+          Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ customers().length }}</strong>
+        </span>
 
-    <div class="pager-controls">
-      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
-        [disabled]="safePage() <= 1" (click)="onPageChange(safePage() - 1)">
-        <i class="bi bi-chevron-left"></i>
-      </button>
+        <div class="pager-controls">
+          <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+            [disabled]="safePage() <= 1" (click)="onPageChange(safePage() - 1)">
+            <i class="bi bi-chevron-left"></i>
+          </button>
 
-      @for (p of pageNumbers; track $index) {
-        @if (p === 0) {
-          <span class="pager-dots">…</span>
-        } @else {
-          <button type="button" class="pager-btn" [class.active]="p === safePage()" [attr.aria-current]="p === safePage() ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
-        }
-      }
+          @for (p of pageNumbers; track $index) {
+            @if (p === 0) {
+              <span class="pager-dots">…</span>
+            } @else {
+              <button type="button" class="pager-btn" [class.active]="p === safePage()" [attr.aria-current]="p === safePage() ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+            }
+          }
 
-      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
-        [disabled]="safePage() >= totalPages" (click)="onPageChange(safePage() + 1)">
-        <i class="bi bi-chevron-right"></i>
-      </button>
-    </div>
-  </nav>
+          <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+            [disabled]="safePage() >= totalPages" (click)="onPageChange(safePage() + 1)">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </nav>
     }
   }
 </section>
@@ -244,7 +292,13 @@
             </small>
           </div>
         } @empty {
-          <p class="muted">No saved addresses.</p>
+          <div class="mini-empty">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+            <div>
+              <strong>No saved addresses</strong>
+              <span>This customer hasn't added a delivery address yet.</span>
+            </div>
+          </div>
         }
       </div>
 
@@ -307,7 +361,13 @@
 
           </div>
         } @empty {
-          <p class="muted">No orders found for this customer.</p>
+          <div class="mini-empty">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <div>
+              <strong>No orders yet</strong>
+              <span>Orders placed by this customer will show up here.</span>
+            </div>
+          </div>
         }
       </div>
 

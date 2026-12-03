@@ -2,6 +2,19 @@
   display: block;
 }
 
+@keyframes fadeUp     { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn     { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideDown  { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes rowIn      { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes lineGrow   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes popIn      { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes slideLeft  { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes drawerIn   { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes iconFloat  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes ringPulse  { 0% { box-shadow: 0 0 0 0 rgba(215, 31, 45, 0.35); } 100% { box-shadow: 0 0 0 18px rgba(215, 31, 45, 0); } }
+@keyframes alertShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* ---------- Header ---------- */
 .page-header {
   margin-bottom: 26px;
 }
@@ -52,6 +65,12 @@ h1 {
   border-left: 2px solid var(--crimson-bright);
   border-radius: 2px;
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
 }
 
 .summary-card span {
@@ -81,6 +100,11 @@ h1 {
   background: var(--crimson-soft);
   color: var(--ivory);
   font-size: 1.2rem;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.summary-card:hover .summary-icon {
+  transform: scale(1.1) rotate(-6deg);
 }
 
 /* ---------- Panel ---------- */
@@ -97,7 +121,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .panel-heading h2 {
@@ -108,18 +132,28 @@ h1 {
   font-weight: 600;
 }
 
-.refresh-button {
-  padding: 9px 14px;
+.refresh-button,
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   border: 1px solid var(--line-2);
   border-radius: 2px;
   background: transparent;
   color: var(--ivory);
-  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.refresh-button {
+  min-height: 40px;
+  padding: 9px 14px;
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
 }
 
 .refresh-button:hover {
@@ -127,16 +161,29 @@ h1 {
   background: rgba(179, 18, 31, 0.25);
 }
 
+.refresh-button i,
+.view-button i {
+  display: inline-block;
+  transition: transform 0.4s ease;
+}
+
+.refresh-button:hover i { transform: rotate(180deg); }
+.view-button:hover i { transform: scale(1.25); }
+
+/* ---------- Search ---------- */
 .search-form {
   display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 22px;
 }
 
 .search-form input {
   flex: 1;
   min-width: 0;
-  padding: 12px 14px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--line-2);
   border-radius: 2px;
   background: rgba(245, 239, 230, 0.04);
@@ -156,7 +203,10 @@ h1 {
 }
 
 .search-form button {
-  padding: 0 22px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 24px;
   border: 1px solid var(--crimson-bright);
   border-radius: 2px;
   background: var(--crimson);
@@ -178,6 +228,7 @@ h1 {
 .search-form button:focus-visible,
 .view-button:focus-visible,
 .close-button:focus-visible,
+.empty-action:focus-visible,
 .status-action button:focus-visible {
   outline: 2px solid var(--ivory);
   outline-offset: 2px;
@@ -254,6 +305,12 @@ tbody tr:hover {
   color: var(--crimson);
   font-family: var(--font-display);
   font-weight: 700;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+tbody tr:hover .avatar {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(215, 31, 45, 0.3);
 }
 
 .status {
@@ -280,16 +337,8 @@ tbody tr:hover {
 
 .view-button {
   padding: 8px 14px;
-  border: 1px solid var(--line-2);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ivory);
   font-size: 0.66rem;
-  font-weight: 600;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.25s ease, border-color 0.25s ease;
 }
 
 .view-button:hover {
@@ -297,21 +346,95 @@ tbody tr:hover {
   background: var(--crimson);
 }
 
-.table-footer {
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.72rem;
+/* ---------- Empty state (no customers / no search results) ---------- */
+tbody tr.empty-row:hover {
+  background: transparent;
+}
+
+.empty-cell {
+  padding: 22px 0 8px;
+  border-top: 0;
 }
 
 .empty-state {
-  padding: 34px;
-  color: var(--muted);
-  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 24px 44px;
+  border: 1px dashed var(--line-2);
+  border-radius: 2px;
+  background:
+    radial-gradient(60% 80% at 50% 0, rgba(179, 18, 31, 0.14), transparent 70%),
+    rgba(245, 239, 230, 0.02);
   text-align: center;
 }
 
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 8px;
+  border: 1px solid var(--crimson-bright);
+  border-radius: 50%;
+  background: rgba(179, 18, 31, 0.14);
+  color: var(--crimson-bright);
+  font-size: 1.7rem;
+  animation:
+    iconFloat 3.2s ease-in-out infinite,
+    ringPulse 2.4s ease-out infinite;
+}
+
+.empty-state h3 {
+  margin: 0;
+  color: var(--ivory);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.empty-state p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.empty-state p strong {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.empty-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 9px 18px;
+  border: 1px solid var(--crimson-bright);
+  border-radius: 2px;
+  background: var(--crimson);
+  color: var(--ivory);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.3s ease, color 0.3s ease, transform 0.25s ease;
+}
+
+.empty-action:hover {
+  background: transparent;
+  color: var(--crimson-bright);
+  transform: translateY(-2px);
+}
+
+/* ---------- Floating loader note ---------- */
 .details-loading {
   position: fixed;
   right: 24px;
@@ -327,25 +450,68 @@ tbody tr:hover {
   font-size: 0.8rem;
 }
 
+/* ---------- Alerts ---------- */
 .alert {
-  margin-bottom: 16px;
-  padding: 13px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
   border: 1px solid;
   border-left-width: 3px;
   border-radius: 2px;
   font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.alert-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.95rem;
+}
+
+.alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alert-body strong {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.alert-body span {
+  overflow-wrap: anywhere;
 }
 
 .alert-error {
   border-color: rgba(215, 31, 45, 0.5);
   background: rgba(215, 31, 45, 0.12);
-  color: #ff9ba3;
+  color: #ffb3b9;
+}
+
+.alert-error .alert-icon {
+  background: rgba(215, 31, 45, 0.22);
+  color: #ff6b76;
 }
 
 .alert-success {
   border-color: rgba(76, 195, 138, 0.45);
   background: rgba(76, 195, 138, 0.1);
-  color: #8be0b6;
+  color: #a8ecc9;
+}
+
+.alert-success .alert-icon {
+  background: rgba(76, 195, 138, 0.2);
+  color: #4cc38a;
 }
 
 /* ---------- Details drawer ---------- */
@@ -371,11 +537,6 @@ tbody tr:hover {
     #0e0c10;
   box-shadow: -20px 0 50px rgba(0, 0, 0, 0.6);
   animation: drawerIn 0.3s cubic-bezier(0.22, 0.8, 0.22, 1);
-}
-
-@keyframes drawerIn {
-  from { transform: translateX(40px); opacity: 0; }
-  to   { transform: none; opacity: 1; }
 }
 
 .details-header {
@@ -410,12 +571,13 @@ tbody tr:hover {
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.25s ease, border-color 0.25s ease;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.3s ease;
 }
 
 .close-button:hover {
   border-color: var(--crimson-bright);
   background: var(--crimson);
+  transform: rotate(90deg);
 }
 
 .customer-overview {
@@ -509,6 +671,13 @@ tbody tr:hover {
   border: 1px solid var(--line);
   border-radius: 2px;
   background: rgba(245, 239, 230, 0.03);
+  transition: border-color 0.25s ease, transform 0.3s ease;
+}
+
+.address-card:hover,
+.order-card:hover {
+  border-color: var(--line-2);
+  transform: translateX(3px);
 }
 
 .address-title,
@@ -599,6 +768,11 @@ tbody tr:hover {
   border-radius: 2px;
   background: var(--ivory);
   object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.item-row:hover img {
+  transform: scale(1.08);
 }
 
 .item-row div {
@@ -643,52 +817,48 @@ tbody tr:hover {
   margin-right: 6px;
 }
 
-.muted {
+/* small empty blocks inside the drawer (no addresses / no orders) */
+.mini-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px dashed var(--line-2);
+  border-radius: 2px;
+  background: rgba(245, 239, 230, 0.02);
+}
+
+.mini-empty > i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(215, 31, 45, 0.45);
+  border-radius: 50%;
+  background: var(--crimson-soft);
+  color: var(--crimson-bright);
+  font-size: 1.05rem;
+}
+
+.mini-empty strong,
+.mini-empty span {
+  display: block;
+}
+
+.mini-empty strong {
+  margin-bottom: 3px;
+  color: var(--ivory);
+  font-size: 0.82rem;
+}
+
+.mini-empty span {
   color: var(--muted);
-  font-size: 0.8rem;
-}
-/* =====================================================================
-   PASTE AT THE VERY END of the customers CSS file
-   ===================================================================== */
-
-@keyframes fadeUp    { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes fadeIn    { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-@keyframes rowIn     { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes lineGrow  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes popIn     { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
-@keyframes slideLeft { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-
-/* ---------- Search row spacing (input and button share one height) ---------- */
-.search-form {
-  align-items: stretch;
-  gap: 12px;
-  margin-bottom: 22px;
+  font-size: 0.75rem;
+  line-height: 1.45;
 }
 
-.search-form input {
-  box-sizing: border-box;
-  height: 44px;
-  padding: 0 14px;
-}
-
-.search-form button {
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  height: 44px;
-  padding: 0 24px;
-}
-
-.refresh-button { min-height: 40px; }
-
-.panel-heading { margin-bottom: 22px; }
-
-@media (max-width: 600px) {
-  .search-form input,
-  .search-form button { height: 44px; }
-}
-
-/* ---------- Page entrance ---------- */
+/* ---------- Entrance animations ---------- */
 :host { animation: fadeIn 0.4s ease backwards; }
 
 .eyebrow::before { transform-origin: left center; animation: lineGrow 0.7s cubic-bezier(0.22, 0.8, 0.22, 1) 0.15s backwards; }
@@ -696,10 +866,11 @@ tbody tr:hover {
 h1                    { animation: fadeUp 0.6s ease 0.08s backwards; }
 .page-header p        { animation: fadeUp 0.6s ease 0.16s backwards; }
 
-.alert         { animation: slideDown 0.4s ease backwards; }
-.summary-card  { animation: fadeUp 0.55s ease 0.2s backwards; }
+.alert           { animation: slideDown 0.4s ease backwards; }
+.alert-error     { animation: slideDown 0.4s ease backwards, alertShake 0.45s ease 0.4s; }
+.summary-card    { animation: fadeUp 0.55s ease 0.2s backwards; }
 .summary-card h2 { animation: fadeUp 0.5s ease 0.35s backwards; }
-.summary-icon  { animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s backwards; }
+.summary-icon    { animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s backwards; }
 
 .panel          { animation: fadeUp 0.6s ease 0.3s backwards; }
 .panel-heading  { animation: fadeIn 0.6s ease 0.5s backwards; }
@@ -717,28 +888,11 @@ tbody tr:nth-child(8)  { --d: 1.07s; }
 tbody tr:nth-child(9)  { --d: 1.13s; }
 tbody tr:nth-child(10) { --d: 1.19s; }
 
-.table-footer { animation: fadeIn 0.6s ease 0.9s backwards; }
-.empty-state  { animation: fadeUp 0.5s ease backwards; }
-.status       { animation: popIn 0.4s ease 0.8s backwards; }
+.empty-state     { animation: fadeUp 0.5s ease backwards; }
+.status          { animation: popIn 0.4s ease 0.8s backwards; }
 .details-loading { animation: slideLeft 0.35s ease backwards; }
 
-/* ---------- Icon / hover animations ---------- */
-.summary-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
-.summary-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45); }
-.summary-icon { transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.summary-card:hover .summary-icon { transform: scale(1.1) rotate(-6deg); }
-
-.refresh-button i, .view-button i { display: inline-block; transition: transform 0.4s ease; }
-.refresh-button:hover i { transform: rotate(180deg); }
-.view-button:hover i { transform: scale(1.25); }
-
-.avatar { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
-tbody tr:hover .avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(215, 31, 45, 0.3); }
-
-/* ---------- Details drawer ---------- */
 .details-backdrop { animation: fadeIn 0.25s ease backwards; }
-.close-button { transition: background 0.25s ease, border-color 0.25s ease, transform 0.3s ease; }
-.close-button:hover { transform: rotate(90deg); }
 
 .details-header, .customer-overview, .status-action, .section-block {
   animation: fadeUp 0.5s ease backwards;
@@ -749,20 +903,24 @@ tbody tr:hover .avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(215, 
 .section-block     { animation-delay: 0.34s; }
 .section-block + .section-block { animation-delay: 0.46s; }
 
-.address-card, .order-card { animation: fadeUp 0.45s ease backwards; animation-delay: var(--d, 0.7s); transition: border-color 0.25s ease, transform 0.3s ease; }
+.address-card, .order-card, .mini-empty {
+  animation: fadeUp 0.45s ease backwards;
+  animation-delay: var(--d, 0.7s);
+}
 .section-block > div:nth-of-type(1) { --d: 0.40s; }
 .section-block > div:nth-of-type(2) { --d: 0.47s; }
 .section-block > div:nth-of-type(3) { --d: 0.54s; }
 .section-block > div:nth-of-type(4) { --d: 0.61s; }
-.address-card:hover, .order-card:hover { border-color: var(--line-2); transform: translateX(3px); }
-.item-row img { transition: transform 0.3s ease; }
-.item-row:hover img { transform: scale(1.08); }
 .default-badge { animation: popIn 0.4s ease 0.6s backwards; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; }
+/* ---------- Neutralise storefront global heading styles ---------- */
+h1, h2, h3, h4 {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
+/* ---------- Responsive ---------- */
 @media (max-width: 600px) {
   .summary-card {
     width: 100%;
@@ -776,8 +934,9 @@ tbody tr:hover .avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(215, 
     flex-direction: column;
   }
 
+  .search-form input,
   .search-form button {
-    padding: 12px;
+    height: 44px;
   }
 
   .details-panel {
@@ -787,32 +946,15 @@ tbody tr:hover .avatar { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(215, 
   .customer-overview {
     grid-template-columns: 1fr;
   }
+
+  .empty-state {
+    padding: 36px 16px 32px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .details-panel {
-    animation: none;
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
-
-  tbody tr,
-  .view-button,
-  .search-form button {
-    transition: none;
-  }
-}
-
-/* ---------- Neutralise storefront global heading styles ---------- */
-h1, h2, h3, h4 {
-  font-style: normal;
-  text-transform: none;
-  letter-spacing: normal;
-}
-
-.view-button,
-.refresh-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  white-space: nowrap;
 }

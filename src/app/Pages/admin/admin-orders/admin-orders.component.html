@@ -1,5 +1,6 @@
 <div class="admin-orders-page">
 
+  <!-- PAGE HEADER -->
   <div class="page-heading">
     <div>
       <span class="eyebrow">Administration</span>
@@ -14,19 +15,42 @@
     </button>
   </div>
 
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    {{ errorMessage }}
+  <!-- ERROR NOTIFICATION -->
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    <i class="bi bi-exclamation-octagon-fill alert-icon" aria-hidden="true"></i>
+    <div class="alert-body">
+      <strong>Something went wrong</strong>
+      <span>{{ errorMessage }}</span>
+    </div>
     <button type="button" class="alert-close" aria-label="Dismiss"
             (click)="errorMessage = ''">&times;</button>
   </div>
 
-  <div class="alert alert-success" *ngIf="successMessage">
-    {{ successMessage }}
+  <!-- SUCCESS NOTIFICATION -->
+  <div class="alert alert-success" role="status" *ngIf="successMessage">
+    <i class="bi bi-check-circle-fill alert-icon" aria-hidden="true"></i>
+    <div class="alert-body">
+      <strong>Done</strong>
+      <span>{{ successMessage }}</span>
+    </div>
     <button type="button" class="alert-close" aria-label="Dismiss"
             (click)="successMessage = ''">&times;</button>
   </div>
 
+  <!-- WARNING NOTIFICATION: EMAIL FAILED -->
+  <div class="alert alert-warning" role="alert" *ngIf="warningMessage">
+    <i class="bi bi-exclamation-triangle-fill alert-icon" aria-hidden="true"></i>
+    <div class="alert-body">
+      <strong>Order updated, but email failed</strong>
+      <span>{{ warningMessage }}</span>
+    </div>
+    <button type="button" class="alert-close" aria-label="Dismiss"
+            (click)="warningMessage = ''">&times;</button>
+  </div>
+
+  <!-- SUMMARY CARDS -->
   <div class="summary-grid">
+
     <div class="summary-card">
       <div class="summary-icon icon-dark">
         <i class="bi bi-bag-check"></i>
@@ -66,8 +90,10 @@
         <h2>{{ formatAmount(totalRevenue) }}</h2>
       </div>
     </div>
+
   </div>
 
+  <!-- ORDERS PANEL -->
   <div class="orders-panel">
 
     <div class="panel-heading">
@@ -81,7 +107,9 @@
       </span>
     </div>
 
+    <!-- SEARCH AND FILTER -->
     <div class="filter-row">
+
       <div class="search-box">
         <i class="bi bi-search"></i>
         <input
@@ -91,32 +119,101 @@
           placeholder="Search order, customer, email or mobile">
       </div>
 
-      <select [(ngModel)]="selectedStatus"
-              (ngModelChange)="onStatusFilterChange()"
-              class="status-filter">
+      <select
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onStatusFilterChange()"
+        class="status-filter">
+
         <option value="All">All statuses</option>
+
         <option *ngFor="let status of statuses" [value]="status">
           {{ status }}
         </option>
+
       </select>
+
     </div>
 
+    <!-- LOADING -->
     <div class="loader-wrap" *ngIf="loading">
       <div class="dot-spinner" role="status" aria-label="Loading"></div>
       <p>Loading orders...</p>
     </div>
 
-    <div class="empty-state"
-         *ngIf="!loading && filteredOrders.length === 0">
-      <i class="bi bi-inbox"></i>
-      <h4>No orders found</h4>
-      <p>There are no orders matching your search or filter.</p>
+    <!-- EMPTY STATE -->
+    <div class="empty-wrap" *ngIf="!loading && filteredOrders.length === 0">
+
+      <div class="empty-state">
+
+        <div class="empty-icon" aria-hidden="true">
+          <i class="bi"
+             [ngClass]="(searchText || selectedStatus !== 'All') ? 'bi-search' : 'bi-inbox'">
+          </i>
+        </div>
+
+        <ng-container *ngIf="searchText || selectedStatus !== 'All'; else noOrdersYet">
+
+          <h4>No matching orders</h4>
+
+          <p>
+            No orders match
+
+            <ng-container *ngIf="searchText">
+              <strong>"{{ searchText }}"</strong>
+            </ng-container>
+
+            <ng-container *ngIf="searchText && selectedStatus !== 'All'">
+              with status
+            </ng-container>
+
+            <ng-container *ngIf="!searchText && selectedStatus !== 'All'">
+              the status
+            </ng-container>
+
+            <ng-container *ngIf="selectedStatus !== 'All'">
+              <strong>{{ selectedStatus }}</strong>
+            </ng-container>.
+
+            Try a different search or clear the filters.
+          </p>
+
+          <button
+            type="button"
+            class="empty-action"
+            (click)="searchText = ''; selectedStatus = 'All'; onSearchChange(); onStatusFilterChange()">
+
+            <i class="bi bi-x-circle"></i>
+            Clear filters
+
+          </button>
+
+        </ng-container>
+
+        <ng-template #noOrdersYet>
+
+          <h4>No orders yet</h4>
+
+          <p>
+            Orders will appear here as soon as customers start
+            placing them on your store.
+          </p>
+
+          <button type="button" class="empty-action" (click)="loadOrders()">
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+          </button>
+
+        </ng-template>
+
+      </div>
     </div>
 
+    <!-- ORDERS TABLE -->
     <div class="table-responsive"
          *ngIf="!loading && filteredOrders.length > 0">
 
       <table class="orders-table">
+
         <thead>
           <tr>
             <th>Order</th>
@@ -131,8 +228,10 @@
         </thead>
 
         <tbody>
+
           <tr *ngFor="let order of pagedOrders; trackBy: trackByOrderId">
 
+            <!-- ORDER NUMBER -->
             <td>
               <strong class="order-number">
                 {{ order.orderNumber || ('#' + order.orderId) }}
@@ -140,130 +239,216 @@
               <small>ID: {{ order.orderId }}</small>
             </td>
 
+            <!-- CUSTOMER -->
             <td>
               <strong>{{ order.customerName || 'Customer' }}</strong>
               <small>{{ order.email || '—' }}</small>
               <small>{{ order.mobileNumber || '—' }}</small>
             </td>
 
-            <td>{{ formatDate(order.orderDate) }}</td>
+            <!-- DATE -->
+            <td>
+              {{ formatDate(order.orderDate) }}
+            </td>
 
+            <!-- PAYMENT -->
             <td>
               <span class="payment-label">
                 {{ order.paymentMethod || '—' }}
               </span>
             </td>
 
+            <!-- AMOUNT -->
             <td class="amount-cell">
               {{ formatAmount(order.totalAmount) }}
             </td>
 
+            <!-- STATUS UPDATE -->
             <td>
               <select
-                class="order-status-select"
-                [ngClass]="getStatusClass(order.orderStatus)"
+                class="form-select"
                 [ngModel]="order.orderStatus"
                 (ngModelChange)="updateOrderStatus(order, $event)"
-                [disabled]="updatingStatus">
-                <option *ngFor="let status of statuses" [value]="status">
+                [disabled]="updatingStatus ||
+                  order.orderStatus?.toLowerCase() === 'completed' ||
+                  order.orderStatus?.toLowerCase() === 'cancelled'">
+
+                <option
+                  *ngFor="let status of getAvailableStatuses(order.orderStatus)"
+                  [value]="status">
+
                   {{ status }}
+
                 </option>
+
               </select>
             </td>
 
+            <!-- INVOICE -->
             <td>
+
               <span class="invoice-available"
                     *ngIf="order.canViewInvoice">
+
                 <i class="bi bi-check-circle-fill"></i>
                 Available
+
               </span>
 
               <span class="invoice-pending"
                     *ngIf="!order.canViewInvoice">
+
                 Not available
+
               </span>
+
             </td>
 
+            <!-- DETAILS -->
             <td>
-              <button class="view-btn"
-                      type="button"
-                      (click)="openOrderDetails(order)">
+              <button
+                class="view-btn"
+                type="button"
+                (click)="openOrderDetails(order)">
+
                 <i class="bi bi-eye"></i>
                 View
+
               </button>
             </td>
 
           </tr>
+
         </tbody>
       </table>
+
     </div>
 
-    <nav class="pager flush" aria-label="Pagination" *ngIf="!loading && filteredOrders.length > 0">
-    <span class="pager-info">
-      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredOrders.length }}</strong>
-    </span>
+    <!-- PAGINATION -->
+    <nav
+      class="pager flush"
+      aria-label="Pagination"
+      *ngIf="!loading && filteredOrders.length > 0">
 
-    <div class="pager-controls">
-      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
-        [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
-        <i class="bi bi-chevron-left"></i>
-      </button>
+      <span class="pager-info">
+        Showing
+        <strong>{{ rangeFrom }}–{{ rangeTo }}</strong>
+        of
+        <strong>{{ filteredOrders.length }}</strong>
+      </span>
 
-      <ng-container *ngFor="let p of pageNumbers; let i = index">
-        <span *ngIf="p === 0" class="pager-dots">…</span>
-        <button *ngIf="p !== 0" type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
-      </ng-container>
+      <div class="pager-controls">
 
-      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
-        [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
-        <i class="bi bi-chevron-right"></i>
-      </button>
-    </div>
-  </nav>
+        <button
+          type="button"
+          class="pager-btn pager-arrow"
+          aria-label="Previous page"
+          [disabled]="safePage <= 1"
+          (click)="onPageChange(safePage - 1)">
+
+          <i class="bi bi-chevron-left"></i>
+
+        </button>
+
+        <ng-container *ngFor="let p of pageNumbers; let i = index">
+
+          <span *ngIf="p === 0" class="pager-dots">
+            …
+          </span>
+
+          <button
+            *ngIf="p !== 0"
+            type="button"
+            class="pager-btn"
+            [class.active]="p === safePage"
+            [attr.aria-current]="p === safePage ? 'page' : null"
+            (click)="onPageChange(p)">
+
+            {{ p }}
+
+          </button>
+
+        </ng-container>
+
+        <button
+          type="button"
+          class="pager-btn pager-arrow"
+          aria-label="Next page"
+          [disabled]="safePage >= totalPages"
+          (click)="onPageChange(safePage + 1)">
+
+          <i class="bi bi-chevron-right"></i>
+
+        </button>
+
+      </div>
+    </nav>
 
   </div>
 </div>
 
-<!-- Order Details Modal -->
-<div class="modal-backdrop-custom"
-     *ngIf="selectedOrder || detailsLoading"
-     (click)="closeOrderDetails()">
 
-  <div class="order-modal"
-       (click)="$event.stopPropagation()">
+<!-- ORDER DETAILS MODAL -->
+<div
+  class="modal-backdrop-custom"
+  *ngIf="selectedOrder || detailsLoading"
+  (click)="closeOrderDetails()">
 
+  <div
+    class="order-modal"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
     <div class="modal-heading">
+
       <div>
         <span class="eyebrow">Order information</span>
+
         <h3>
           {{ selectedOrder?.orderNumber || 'Order Details' }}
         </h3>
       </div>
 
-      <button type="button"
-              class="modal-close"
-              aria-label="Close"
-              (click)="closeOrderDetails()">
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close"
+        (click)="closeOrderDetails()">
+
         &times;
+
       </button>
+
     </div>
 
+    <!-- MODAL LOADING -->
     <div class="loader-wrap" *ngIf="detailsLoading">
+
       <div class="dot-spinner" role="status" aria-label="Loading"></div>
       <p>Loading order details...</p>
+
     </div>
 
     <ng-container *ngIf="selectedOrder && !detailsLoading">
 
+      <!-- ORDER STATUS -->
       <div class="detail-status-row">
+
         <span>Order status</span>
-        <span class="status-pill"
-              [ngClass]="getStatusClass(selectedOrder.orderStatus)">
+
+        <span
+          class="status-pill"
+          [ngClass]="getStatusClass(selectedOrder.orderStatus)">
+
           {{ selectedOrder.orderStatus }}
+
         </span>
+
       </div>
 
+      <!-- CUSTOMER AND ORDER INFORMATION -->
       <div class="detail-grid">
+
         <div>
           <span>Customer</span>
           <strong>{{ selectedOrder.customerName || '—' }}</strong>
@@ -295,23 +480,35 @@
             {{ formatAmount(selectedOrder.totalAmount) }}
           </strong>
         </div>
+
       </div>
 
+      <!-- DELIVERY ADDRESS -->
       <div class="delivery-address">
+
         <span>Delivery address</span>
         <p>{{ selectedOrder.address || 'Address not available' }}</p>
+
       </div>
 
+      <!-- ORDERED PRODUCTS -->
       <div class="items-heading">
+
         <h4>Ordered Products</h4>
-        <span>{{ selectedOrder.items?.length || 0 }} items</span>
+
+        <span>
+          {{ selectedOrder.items?.length || 0 }} items
+        </span>
+
       </div>
 
-      <div class="order-items"
-           *ngIf="selectedOrder.items?.length > 0">
+      <div
+        class="order-items"
+        *ngIf="selectedOrder.items?.length > 0">
 
-        <div class="order-item"
-             *ngFor="let item of selectedOrder.items; trackBy: trackByItem">
+        <div
+          class="order-item"
+          *ngFor="let item of selectedOrder.items; trackBy: trackByItem">
 
           <img
             [src]="item.productImage
@@ -321,37 +518,60 @@
             onerror="this.src='assets/images/product-placeholder.png'">
 
           <div class="item-info">
+
             <strong>{{ item.productName }}</strong>
             <small>Quantity: {{ item.quantity }}</small>
             <small>{{ formatAmount(item.unitPrice) }} each</small>
+
           </div>
 
           <strong class="item-total">
             {{ formatAmount(item.totalPrice) }}
           </strong>
+
         </div>
+
       </div>
 
-      <div class="no-items" *ngIf="!selectedOrder.items?.length">
-        No product information available.
+      <!-- NO PRODUCT INFORMATION -->
+      <div class="mini-empty" *ngIf="!selectedOrder.items?.length">
+
+        <i class="bi bi-box-seam" aria-hidden="true"></i>
+
+        <div>
+          <strong>No product information</strong>
+          <span>The items for this order couldn't be found.</span>
+        </div>
+
       </div>
 
+      <!-- ORDER TOTAL -->
       <div class="modal-total">
+
         <span>Order total</span>
         <strong>{{ formatAmount(selectedOrder.totalAmount) }}</strong>
+
       </div>
 
+      <!-- INVOICE AVAILABLE -->
       <div class="invoice-note" *ngIf="selectedOrder.canViewInvoice">
+
         <i class="bi bi-check-circle-fill"></i>
         Invoice is available for this completed order.
+
       </div>
 
-      <div class="invoice-note invoice-unavailable"
-           *ngIf="!selectedOrder.canViewInvoice">
+      <!-- INVOICE UNAVAILABLE -->
+      <div
+        class="invoice-note invoice-unavailable"
+        *ngIf="!selectedOrder.canViewInvoice">
+
         <i class="bi bi-info-circle"></i>
         Invoice is not available until the order is completed.
+
       </div>
 
     </ng-container>
+
   </div>
 </div>

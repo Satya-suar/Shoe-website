@@ -18,14 +18,22 @@
 
   <!-- ALERTS -->
   @if (error()) {
-    <div class="alert alert-error">
-      {{ error() }}
+    <div class="alert alert-error" role="alert">
+      <i class="bi bi-exclamation-octagon-fill alert-icon" aria-hidden="true"></i>
+      <div class="alert-body">
+        <strong>Something went wrong</strong>
+        <span>{{ error() }}</span>
+      </div>
     </div>
   }
 
   @if (success()) {
-    <div class="alert alert-success">
-      {{ success() }}
+    <div class="alert alert-success" role="status">
+      <i class="bi bi-check-circle-fill alert-icon" aria-hidden="true"></i>
+      <div class="alert-body">
+        <strong>Done</strong>
+        <span>{{ success() }}</span>
+      </div>
     </div>
   }
 
@@ -240,12 +248,51 @@
 
             } @empty {
 
-              <tr>
-                <td colspan="8">
+              <tr class="empty-row">
+                <td colspan="8" class="empty-cell">
                   <div class="empty-state">
-                    <div class="empty-icon"><i class="bi bi-box-seam"></i></div>
-                    <h3>No products found</h3>
-                    <p>Try changing your search or brand filter.</p>
+
+                    <div class="empty-icon" aria-hidden="true">
+                      @if (searchText || selectedBrand) {
+                        <i class="bi bi-search"></i>
+                      } @else {
+                        <i class="bi bi-box-seam"></i>
+                      }
+                    </div>
+
+                    @if (searchText || selectedBrand) {
+                      <h3>No matching products</h3>
+                      <p>
+                        No products match your current
+                        @if (searchText) {
+                          search <strong>"{{ searchText }}"</strong>
+                        }
+                        @if (searchText && selectedBrand) {
+                          and
+                        }
+                        @if (selectedBrand) {
+                          brand filter
+                        }.
+                        Try a different search or clear the filters.
+                      </p>
+                      <button
+                        type="button"
+                        class="empty-action"
+                        (click)="clearFilters()"
+                      >
+                        <i class="bi bi-x-circle"></i> Clear filters
+                      </button>
+                    } @else {
+                      <h3>No products yet</h3>
+                      <p>
+                        Your catalogue is empty. Add your first product to
+                        start selling on LuxeKart.
+                      </p>
+                      <a routerLink="/add-product" class="empty-action">
+                        <i class="bi bi-plus-lg"></i> Add new product
+                      </a>
+                    }
+
                   </div>
                 </td>
               </tr>
@@ -260,32 +307,32 @@
 
       <!-- PAGINATION -->
       @if (filteredProducts.length > 0) {
-    <nav class="pager flush" aria-label="Pagination">
-    <span class="pager-info">
-      Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredProducts.length }}</strong>
-    </span>
+        <nav class="pager flush" aria-label="Pagination">
+          <span class="pager-info">
+            Showing <strong>{{ rangeFrom }}–{{ rangeTo }}</strong> of <strong>{{ filteredProducts.length }}</strong>
+          </span>
 
-    <div class="pager-controls">
-      <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
-        [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
-        <i class="bi bi-chevron-left"></i>
-      </button>
+          <div class="pager-controls">
+            <button type="button" class="pager-btn pager-arrow" aria-label="Previous page"
+              [disabled]="safePage <= 1" (click)="onPageChange(safePage - 1)">
+              <i class="bi bi-chevron-left"></i>
+            </button>
 
-      @for (p of pageNumbers; track $index) {
-        @if (p === 0) {
-          <span class="pager-dots">…</span>
-        } @else {
-          <button type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
-        }
+            @for (p of pageNumbers; track $index) {
+              @if (p === 0) {
+                <span class="pager-dots">…</span>
+              } @else {
+                <button type="button" class="pager-btn" [class.active]="p === safePage" [attr.aria-current]="p === safePage ? 'page' : null" (click)="onPageChange(p)">{{ p }}</button>
+              }
+            }
+
+            <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
+              [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
+              <i class="bi bi-chevron-right"></i>
+            </button>
+          </div>
+        </nav>
       }
-
-      <button type="button" class="pager-btn pager-arrow" aria-label="Next page"
-        [disabled]="safePage >= totalPages" (click)="onPageChange(safePage + 1)">
-        <i class="bi bi-chevron-right"></i>
-      </button>
-    </div>
-  </nav>
-    }
 
     }
 
@@ -424,8 +471,12 @@
         </div>
 
         @if (error()) {
-          <div class="alert alert-error">
-            {{ error() }}
+          <div class="alert alert-error" role="alert">
+            <i class="bi bi-exclamation-octagon-fill alert-icon" aria-hidden="true"></i>
+            <div class="alert-body">
+              <strong>Couldn't save changes</strong>
+              <span>{{ error() }}</span>
+            </div>
           </div>
         }
 

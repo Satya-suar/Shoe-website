@@ -13,11 +13,11 @@ import { CartService } from '../../Common-Service/cart.service';
 import { CheckoutApiService } from '../../Common-Service/checkout-api.service';
 import { MyServiceService } from '../../Common-Service/my-service.service';
 import { ProfileService } from '../../Common-Service/profile.service';
-import { SettingsService } from '../../Common-Service/settings.service';
 import { CustomerAddress } from '../../Common-Service/customer-address.service';
 
 @Component({
   selector: 'app-checkout',
+  standalone: true,
   imports: [
     RouterLink,
     ReactiveFormsModule,
@@ -32,7 +32,6 @@ export class CheckoutComponent implements OnInit {
   cart = inject(CartService);
   user = inject(ProfileService);
 
-  private settings = inject(SettingsService);
   private checkoutApi = inject(CheckoutApiService);
   private api = inject(MyServiceService);
   private router = inject(Router);
@@ -54,14 +53,6 @@ export class CheckoutComponent implements OnInit {
   // Saved addresses
   readonly addresses = computed(() => this.user.addresses());
 
-  readonly selectedAddress = computed<CustomerAddress | null>(() => {
-    const id = Number(this.form.controls.addressId.value);
-
-    return this.addresses().find(
-      address => address.addressId === id
-    ) ?? null;
-  });
-
   // Checkout form
   form = this.fb.group({
     addressId: this.fb.control<number | null>(
@@ -72,6 +63,16 @@ export class CheckoutComponent implements OnInit {
 
   get f() {
     return this.form.controls;
+  }
+
+  // Use a method instead of computed here because
+  // Reactive FormControl values are not Angular signals.
+  selectedAddress(): CustomerAddress | null {
+    const id = Number(this.form.controls.addressId.value);
+
+    return this.addresses().find(
+      address => address.addressId === id
+    ) ?? null;
   }
 
   // Get products for checkout
@@ -96,16 +97,6 @@ export class CheckoutComponent implements OnInit {
 
   // Component initialization
   ngOnInit(): void {
-
-    if (this.settings.settings().prefillCheckout) {
-      const profile = this.user.profile();
-
-      // Customer information is maintained by the backend account.
-      // Delivery contact details come from the selected saved address.
-      if (profile.email) {
-        // Email is available from the saved profile/account.
-      }
-    }
 
     // Load saved delivery addresses
     this.loadAddresses();
@@ -372,23 +363,16 @@ export class CheckoutComponent implements OnInit {
     }
 
     const lines = this.checkoutItems();
-
     const isDirectCheckout = this.isDirectCheckout;
 
     // Check products
     if (!lines.length) {
 
       await Swal.fire({
-
         icon: 'warning',
-
         title: 'No products',
-
-        text:
-          'Please select a product before placing your order.',
-
+        text: 'Please select a product before placing your order.',
         confirmButtonColor: '#e10b1f'
-
       });
 
       return;
@@ -400,16 +384,10 @@ export class CheckoutComponent implements OnInit {
       this.form.markAllAsTouched();
 
       await Swal.fire({
-
         icon: 'warning',
-
         title: 'Select delivery address',
-
-        text:
-          'Please select one of your saved delivery addresses or add a new address from your profile.',
-
+        text: 'Please select one of your saved delivery addresses or add a new address from your profile.',
         confirmButtonColor: '#e10b1f'
-
       });
 
       return;
@@ -426,16 +404,10 @@ export class CheckoutComponent implements OnInit {
     if (!address) {
 
       await Swal.fire({
-
         icon: 'warning',
-
         title: 'Invalid address',
-
-        text:
-          'Please select a valid saved delivery address.',
-
+        text: 'Please select a valid saved delivery address.',
         confirmButtonColor: '#e10b1f'
-
       });
 
       return;
@@ -452,15 +424,10 @@ export class CheckoutComponent implements OnInit {
       if (!validation.valid) {
 
         await Swal.fire({
-
           icon: 'warning',
-
           title: 'Please check your order',
-
           text: validation.message,
-
           confirmButtonColor: '#e10b1f'
-
         });
 
         return;
@@ -468,19 +435,12 @@ export class CheckoutComponent implements OnInit {
 
       // Prepare backend request
       const request = {
-
         addressId,
-
         paymentMethod: 'COD',
-
         items: lines.map(item => ({
-
           productId: Number(item.id),
-
           quantity: Number(item.qty)
-
         }))
-
       };
 
       // Both Buy Now and Cart Checkout use the same API.
@@ -490,22 +450,13 @@ export class CheckoutComponent implements OnInit {
 
       const result = response?.data ?? response;
 
-      const orderId = Number(
-        result?.orderId
-      );
+      const orderId = Number(result?.orderId);
 
-      if (
-        !orderId ||
-        orderId <= 0
-      ) {
-
+      if (!orderId || orderId <= 0) {
         throw new Error(
-
           response?.message ??
           'The server did not return a valid order ID.'
-
         );
-
       }
 
       // Clear cart only after successful cart checkout.
@@ -513,20 +464,40 @@ export class CheckoutComponent implements OnInit {
         this.cart.clear();
       }
 
-      // Show success message
+      // Read confirmation email result from backend.
+      const emailSent = result?.emailSent === true;
+
+      const emailMessage = result?.emailMessage ??
+        (
+          emailSent
+            ? 'Order confirmation email sent successfully.'
+            : 'Your order was placed, but the confirmation email could not be sent.'
+        );
+
+      // Show order and email status.
       await Swal.fire({
 
         icon: 'success',
 
-        title: 'Order placed!',
+        title: 'Order placed successfully!',
 
-        text:
-          'Your order has been placed successfully.',
+        html: `
+          <div style="text-align:center">
+            <p>Your LuxeKart order has been placed successfully.</p>
 
-        footer:
-          `Order ${result?.orderNumber ?? orderId}`,
+            <p style="margin:12px 0">
+              <strong>Order Number:</strong>
+              ${this.escapeHtml(result?.orderNumber ?? String(orderId))}
+            </p>
 
-        confirmButtonText: 'View invoice',
+            <p style="color:${emailSent ? '#198754' : '#d97706'};font-weight:600">
+              <i class="bi ${emailSent ? 'bi-envelope-check-fill' : 'bi-envelope-exclamation-fill'}"></i>
+              ${this.escapeHtml(emailMessage)}
+            </p>
+          </div>
+        `,
+
+        confirmButtonText: 'View my orders',
 
         confirmButtonColor: '#e10b1f',
 
@@ -534,11 +505,9 @@ export class CheckoutComponent implements OnInit {
 
       });
 
-      // Navigate to invoice
-      await this.router.navigate([
-        '/invoice',
-        orderId
-      ]);
+      // New orders are Pending, so show them in My Orders.
+      // Invoice access remains restricted until Completed.
+      await this.router.navigate(['/orders']);
 
     } catch (error: any) {
 
@@ -558,15 +527,10 @@ export class CheckoutComponent implements OnInit {
         'Something went wrong while placing your order. Please try again.';
 
       await Swal.fire({
-
         icon: 'error',
-
         title: 'Order failed',
-
         text: message,
-
         confirmButtonColor: '#e10b1f'
-
       });
 
     } finally {
@@ -574,5 +538,20 @@ export class CheckoutComponent implements OnInit {
       this.busy.set(false);
 
     }
+  }
+
+  // Prevent API-provided text from being interpreted as HTML in SweetAlert.
+  private escapeHtml(value: string): string {
+    return String(value).replace(/[&<>"']/g, character => {
+      const entities: Record<string, string> = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+
+      return entities[character];
+    });
   }
 }

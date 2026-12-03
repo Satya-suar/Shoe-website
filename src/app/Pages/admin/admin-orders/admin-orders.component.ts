@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,8 +29,8 @@ export class AdminOrdersComponent implements OnInit {
 
   errorMessage = '';
   successMessage = '';
+  warningMessage = '';
 
-  // ---------- Pagination (10 orders per page) ----------
   page = 1;
   readonly pageSize = 10;
 
@@ -47,13 +48,51 @@ export class AdminOrdersComponent implements OnInit {
     this.loadOrders();
   }
 
-  /** current page, clamped so it is always valid after filter/status changes */
+  // ---------- Forward-only status options ----------
+  getAvailableStatuses(currentStatus: string): string[] {
+    const statusOrder = [
+      'Pending',
+      'Confirmed',
+      'Processing',
+      'Shipped',
+      'Delivered',
+      'Completed'
+    ];
+
+    const current = (currentStatus || 'Pending').toLowerCase();
+
+    // Completed and Cancelled are final statuses
+    if (current === 'completed' || current === 'cancelled') {
+      return [
+        currentStatus || 'Pending'
+      ];
+    }
+
+    const currentIndex = statusOrder.findIndex(
+      status => status.toLowerCase() === current
+    );
+
+    if (currentIndex === -1) {
+      return [currentStatus || 'Pending'];
+    }
+
+    // Show current status and all statuses after it
+    return [
+      ...statusOrder.slice(currentIndex),
+      'Cancelled'
+    ];
+  }
+
+  // ---------- Pagination ----------
   get safePage(): number {
-    const last = Math.max(1, Math.ceil(this.filteredOrders.length / this.pageSize));
+    const last = Math.max(
+      1,
+      Math.ceil(this.filteredOrders.length / this.pageSize)
+    );
+
     return Math.min(this.page, last);
   }
 
-  /** the 10 orders shown on the current page */
   get pagedOrders(): any[] {
     const start = (this.safePage - 1) * this.pageSize;
     return this.filteredOrders.slice(start, start + this.pageSize);
@@ -63,20 +102,26 @@ export class AdminOrdersComponent implements OnInit {
     this.page = p;
   }
 
-  // ---------- Custom pagination helpers ----------
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredOrders.length / this.pageSize));
+    return Math.max(
+      1,
+      Math.ceil(this.filteredOrders.length / this.pageSize)
+    );
   }
 
   get rangeFrom(): number {
-    return this.filteredOrders.length ? (this.safePage - 1) * this.pageSize + 1 : 0;
+    return this.filteredOrders.length
+      ? (this.safePage - 1) * this.pageSize + 1
+      : 0;
   }
 
   get rangeTo(): number {
-    return Math.min(this.safePage * this.pageSize, this.filteredOrders.length);
+    return Math.min(
+      this.safePage * this.pageSize,
+      this.filteredOrders.length
+    );
   }
 
-  /** page numbers to show; 0 means an ellipsis (…) */
   get pageNumbers(): number[] {
     const last = this.totalPages;
     const cur = this.safePage;
@@ -90,13 +135,19 @@ export class AdminOrdersComponent implements OnInit {
     const end = Math.min(last - 1, cur + 1);
 
     if (start > 2) pages.push(0);
-    for (let i = start; i <= end; i++) pages.push(i);
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+
     if (end < last - 1) pages.push(0);
 
     pages.push(last);
+
     return pages;
   }
 
+  // ---------- Load Orders ----------
   loadOrders(): void {
     this.loading = true;
     this.errorMessage = '';
@@ -106,7 +157,9 @@ export class AdminOrdersComponent implements OnInit {
         if (response?.success === false) {
           this.orders = [];
           this.filteredOrders = [];
-          this.errorMessage = response.message || 'Unable to load orders.';
+
+          this.errorMessage =
+            response.message || 'Unable to load orders.';
         } else {
           const data = response?.data ?? response;
 
@@ -119,8 +172,10 @@ export class AdminOrdersComponent implements OnInit {
 
         this.loading = false;
       },
+
       error: (error: any) => {
         this.loading = false;
+
         this.errorMessage =
           error?.error?.message ||
           'Unable to load orders. Please check your login and API connection.';
@@ -128,6 +183,7 @@ export class AdminOrdersComponent implements OnInit {
     });
   }
 
+  // ---------- Filters ----------
   applyFilters(): void {
     const search = this.searchText.trim().toLowerCase();
 
@@ -146,6 +202,8 @@ export class AdminOrdersComponent implements OnInit {
 
       return matchesSearch && matchesStatus;
     });
+
+    this.page = this.safePage;
   }
 
   onSearchChange(): void {
@@ -158,6 +216,7 @@ export class AdminOrdersComponent implements OnInit {
     this.applyFilters();
   }
 
+  // ---------- Order Details ----------
   openOrderDetails(order: any): void {
     this.selectedOrder = null;
     this.detailsLoading = true;
@@ -165,7 +224,9 @@ export class AdminOrdersComponent implements OnInit {
     this.service.getAdminOrderById(order.orderId).subscribe({
       next: (response: any) => {
         if (response?.success === false) {
-          this.errorMessage = response.message || 'Unable to load order details.';
+          this.errorMessage =
+            response.message || 'Unable to load order details.';
+
           this.selectedOrder = order;
         } else {
           this.selectedOrder = response?.data ?? response;
@@ -173,8 +234,10 @@ export class AdminOrdersComponent implements OnInit {
 
         this.detailsLoading = false;
       },
+
       error: (error: any) => {
         this.detailsLoading = false;
+
         this.errorMessage =
           error?.error?.message || 'Unable to load order details.';
       }
@@ -185,14 +248,34 @@ export class AdminOrdersComponent implements OnInit {
     this.selectedOrder = null;
   }
 
+  // ---------- Update Order Status + Email ----------
   updateOrderStatus(order: any, newStatus: string): void {
     if (!order?.orderId || !newStatus) {
       return;
     }
 
-    const previousStatus = order.orderStatus;
+    const previousStatus = order.orderStatus || 'Pending';
 
-    if (previousStatus === newStatus) {
+    if (
+      previousStatus.toLowerCase() === newStatus.toLowerCase()
+    ) {
+      return;
+    }
+
+    const availableStatuses =
+      this.getAvailableStatuses(previousStatus);
+
+    const isAllowed = availableStatuses.some(
+      status => status.toLowerCase() === newStatus.toLowerCase()
+    );
+
+    // Extra frontend protection
+    if (!isAllowed) {
+      order.orderStatus = previousStatus;
+
+      this.errorMessage =
+        'You cannot move an order to a previous status.';
+
       return;
     }
 
@@ -206,20 +289,38 @@ export class AdminOrdersComponent implements OnInit {
     }
 
     this.updatingStatus = true;
+
     this.errorMessage = '';
     this.successMessage = '';
+    this.warningMessage = '';
 
-    this.service.updateAdminOrderStatus(order.orderId, newStatus).subscribe({
+    this.service.updateAdminOrderStatus(
+      order.orderId,
+      newStatus
+    ).subscribe({
       next: (response: any) => {
         if (response?.success === false) {
           order.orderStatus = previousStatus;
+
           this.errorMessage =
             response.message || 'Unable to update order status.';
         } else {
+          const data = response?.data ?? response;
+
           const updatedStatus =
-            response?.data?.currentStatus ||
-            response?.data?.CurrentStatus ||
+            data?.currentStatus ||
+            data?.CurrentStatus ||
             newStatus;
+
+          const emailSent =
+            data?.emailSent ??
+            data?.EmailSent ??
+            false;
+
+          const emailMessage =
+            data?.emailMessage ||
+            data?.EmailMessage ||
+            '';
 
           order.orderStatus = updatedStatus;
 
@@ -228,29 +329,43 @@ export class AdminOrdersComponent implements OnInit {
             this.selectedOrder.orderId === order.orderId
           ) {
             this.selectedOrder.orderStatus = updatedStatus;
+
             this.selectedOrder.canViewInvoice =
-              response?.data?.canViewInvoice ??
-              response?.data?.CanViewInvoice ??
-              updatedStatus === 'Completed';
+              data?.canViewInvoice ??
+              data?.CanViewInvoice ??
+              updatedStatus.toLowerCase() === 'completed';
           }
 
-          this.successMessage = 'Order status updated successfully.';
+          if (emailSent) {
+            this.successMessage =
+              `Order ${order.orderNumber} status updated to ${updatedStatus}. Customer notification email sent successfully.`;
+          } else {
+            // Same status is not expected here because the method
+            // returns early, but handle the API response safely.
+            this.warningMessage =
+              emailMessage ||
+              `Order ${order.orderNumber} was updated, but the customer notification email could not be sent.`;
+          }
+
           this.applyFilters();
         }
 
         this.updatingStatus = false;
       },
+
       error: (error: any) => {
         order.orderStatus = previousStatus;
 
         this.errorMessage =
-          error?.error?.message || 'Unable to update order status.';
+          error?.error?.message ||
+          'Unable to update order status.';
 
         this.updatingStatus = false;
       }
     });
   }
 
+  // ---------- Status Styling ----------
   getStatusClass(status: string): string {
     switch ((status || '').toLowerCase()) {
       case 'completed':
@@ -275,6 +390,7 @@ export class AdminOrdersComponent implements OnInit {
     }
   }
 
+  // ---------- Formatting ----------
   formatDate(date: any): string {
     if (!date) {
       return '—';
@@ -301,6 +417,7 @@ export class AdminOrdersComponent implements OnInit {
     });
   }
 
+  // ---------- Dashboard Statistics ----------
   get totalOrders(): number {
     return this.orders.length;
   }
@@ -332,6 +449,7 @@ export class AdminOrdersComponent implements OnInit {
       );
   }
 
+  // ---------- Track By ----------
   trackByOrderId(index: number, order: any): number {
     return order.orderId;
   }
