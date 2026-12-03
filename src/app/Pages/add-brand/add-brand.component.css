@@ -1,11 +1,45 @@
 .form-card { border-top: 5px solid var(--red); }
+
+.char-count {
+  margin: 6px 0 0;
+  color: var(--slate);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* ---------- Upload ---------- */
 .upload-box {
   display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 36px 16px;
   border: 2px dashed rgba(225, 11, 31, 0.45); border-radius: 18px; background: var(--red-soft); color: var(--ink); cursor: pointer;
-  transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+  transition: transform 0.3s, box-shadow 0.3s, background 0.3s, border-color 0.3s;
 }
 .upload-box i { font-size: 2.4rem; color: var(--red); animation: floatY 2.6s ease-in-out infinite; }
 .upload-box span { color: var(--slate); font-size: 0.9rem; }
-.upload-box:hover { transform: translateY(-3px); box-shadow: var(--glow-sm); background: #fff; }
-.preview-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper-dim); }
-.preview-card img { max-width: 100%; max-height: 150px; object-fit: contain; }
+.upload-box small { color: var(--slate); font-size: 0.76rem; opacity: 0.85; }
+.upload-box:hover,
+.upload-box.dragging { transform: translateY(-3px); box-shadow: var(--glow-sm); background: #fff; border-color: var(--red); }
+.upload-box.has-error { border-color: var(--red); }
+
+.preview-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--paper-dim); }
+
+.logo-tile {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.logo-tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.file-meta { display: flex; flex-direction: column; align-items: center; max-width: 100%; text-align: center; }
+.file-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; }
+.file-meta small { color: var(--slate); }
+
+.preview-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* no flip while the request is running */
+.btn-flip:disabled .flip { transform: none; }

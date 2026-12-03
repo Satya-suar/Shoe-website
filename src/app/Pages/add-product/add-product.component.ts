@@ -1,191 +1,259 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { MyServiceService } from '../../Common-Service/my-service.service';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
+import { MyServiceService } from '../../Common-Service/my-service.service';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/** Rejects values that are only spaces (Validators.required lets "   " through). */
+function notBlank(control: AbstractControl): ValidationErrors | null {
+  const v = control.value;
+  return typeof v === 'string' && v.length > 0 && v.trim().length === 0
+    ? { blank: true }
+    : null;
+}
 
 @Component({
   selector: 'app-add-product',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
   templateUrl: './add-product.component.html',
   styleUrl: './add-product.component.css'
 })
-export class AddProductComponent {
+export class AddProductComponent implements OnInit {
 
-  productForm!: FormGroup;
-  imagePreview: string | null = null;
-selectedFile: File | null = null;
-imageError = false;
-brands: any[] = [];
+  private fb = inject(FormBuilder);
+  private myService = inject(MyServiceService);
+  private router = inject(Router);
 
-  constructor(private myService: MyServiceService,private fb: FormBuilder) {
-    this.productForm = this.fb.group({
-
-  brandId: ['', Validators.required],
-
-  productName: [
-    '',
-    [
-      Validators.required,
-      Validators.minLength(3)
-    ]
-  ],
-
-  size: [
-    '',
-    [
-      Validators.required,
-      Validators.min(1)
-    ]
-  ],
-
-  color: ['', Validators.required],
-
-  price: [
-    '',
-    [
-      Validators.required,
-      Validators.min(100)
-    ]
-  ],
-  productDescription: ['', Validators.required],
-
-  isStock: [true],
-  isPopular: [false],
-  isActive: [true]
-
-});
-
-   }
-
-   ngOnInit(): void {
-  this.getBrands();
-}
-
-getBrands(): void {
-  this.myService.getBrands().subscribe({
-    next: (res) => {
-      this.brands = res.data || [];
-    },
-    error: (err) => {
-      console.error(err);
-    }
-  });
-}
-
-
-onFileSelected(event: any): void {
-
-  const file = event.target.files[0];
-
-  if (!file) {
-    return;
-  }
-
-  this.selectedFile = file;
-  this.imageError = false;
-
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    this.imagePreview = reader.result as string;
+  private readonly defaults = {
+    brandId: '',
+    productName: '',
+    size: '',
+    color: '',
+    price: '',
+    productDescription: '',
+    isStock: true,
+    isPopular: false,
+    isActive: true
   };
 
-  reader.readAsDataURL(file);
-
-}
- onSubmit() {
-
-  if (this.productForm.invalid) {
-
-    this.productForm.markAllAsTouched();
-
-    return;
-  }
-
-  if (!this.selectedFile) {
-    this.imageError = true;
-    return;
-  }
-
-  const formData = new FormData();
-
-  formData.append(
-    'BrandId',
-    this.productForm.value.brandId
-  );
-
-  formData.append(
-    'ProductName',
-    this.productForm.value.productName
-  );
-
-  formData.append(
-    'Size',
-    this.productForm.value.size
-  );
-
-  formData.append(
-    'Color',
-    this.productForm.value.color
-  );
-
-  formData.append(
-    'Price',
-    this.productForm.value.price
-  );
-
-  formData.append(
-    'ProductDescription',
-    this.productForm.value.productDescription
-  );
-
-  formData.append(
-    'IsStock',
-    this.productForm.value.isStock
-  );
-
-  formData.append(
-    'IsPopular',
-    this.productForm.value.isPopular
-  );
-
-  formData.append(
-    'IsActive',
-    this.productForm.value.isActive
-  );
-
-  formData.append(
-    'ProductImage',
-    this.selectedFile!
-  );
-
-  this.myService.addProduct(formData).subscribe({
-    next: (res) => {
-      Swal.fire({
-        icon: 'success',
-        title: 'Product Added!',
-        text: res.message || 'Your product has been added successfully.',
-        confirmButtonColor: '#e10b1f'
-      });
-     this.productForm.reset({
-  isStock: true,
-  isPopular: false,
-  isActive: true
-});
-
-this.selectedFile = null;
-this.imagePreview = null;
-    },
-    error: (err) => {
-      Swal.fire({
-        icon: 'error',
-        title: 'Product Failed',
-        text: err?.error?.message || 'Something went wrong. Please try again.',
-        confirmButtonColor: '#e10b1f'
-      });
-    }
+  readonly productForm = this.fb.group({
+    brandId: ['', Validators.required],
+    productName: ['', [Validators.required, notBlank, Validators.minLength(3)]],
+    size: ['' as string | number, [Validators.required, Validators.min(1)]],
+    color: ['', [Validators.required, notBlank]],
+    price: ['' as string | number, [Validators.required, Validators.min(100)]],
+    productDescription: ['', [Validators.required, notBlank]],
+    isStock: [true],
+    isPopular: [false],
+    isActive: [true]
   });
-}
+
+  // Brands
+  brands: any[] = [];
+  brandsLoading = false;
+  brandsError = false;
+
+  // Image
+  selectedFile: File | null = null;
+  imagePreview: string | null = null;
+  imageError = '';
+  dragging = false;
+
+  // Submit state (prevents double submits)
+  submitting = false;
+
+  ngOnInit(): void {
+    this.getBrands();
+  }
+
+  // ---------- Brands ----------
+  getBrands(): void {
+    this.brandsLoading = true;
+    this.brandsError = false;
+
+    this.myService.getBrands().subscribe({
+      next: (res: any) => {
+        this.brands = res?.data || [];
+        this.brandsLoading = false;
+      },
+      error: (err) => {
+        console.error(err);
+        this.brandsError = true;
+        this.brandsLoading = false;
+      }
+    });
+  }
+
+  get selectedBrandName(): string {
+    const id = String(this.productForm.value.brandId ?? '');
+    return this.brands.find(b => String(b.brandId) === id)?.brandName ?? '';
+  }
+
+  // ---------- Validation helpers (used by the template) ----------
+  show(name: string): boolean {
+    const c = this.productForm.get(name);
+    return !!c && c.invalid && (c.touched || c.dirty);
+  }
+
+  err(name: string, code: string): boolean {
+    return !!this.productForm.get(name)?.hasError(code);
+  }
+
+  get descLength(): number {
+    return String(this.productForm.value.productDescription ?? '').length;
+  }
+
+  // ---------- Image ----------
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    // reset so choosing the same file again still fires (change)
+    input.value = '';
+
+    if (file) {
+      this.setFile(file);
+    }
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging = false;
+
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.setFile(file);
+    }
+  }
+
+  private setFile(file: File): void {
+    if (!file.type.startsWith('image/')) {
+      this.imageError = 'Please choose an image file (PNG, JPG or WEBP).';
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      this.imageError = 'Image is too large. Maximum size is 5 MB.';
+      return;
+    }
+
+    this.selectedFile = file;
+    this.imageError = '';
+
+    const reader = new FileReader();
+    reader.onload = () => (this.imagePreview = reader.result as string);
+    reader.readAsDataURL(file);
+  }
+
+  removeImage(): void {
+    this.selectedFile = null;
+    this.imagePreview = null;
+  }
+
+  get fileSize(): string {
+    const bytes = this.selectedFile?.size ?? 0;
+    return bytes >= 1024 * 1024
+      ? (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+      : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  // ---------- Submit ----------
+  onSubmit(): void {
+    if (this.submitting) {
+      return;
+    }
+
+    if (!this.selectedFile) {
+      this.imageError = 'Please upload a product image.';
+    }
+
+    if (this.productForm.invalid) {
+      this.productForm.markAllAsTouched();
+      this.focusFirstInvalid();
+      return;
+    }
+
+    if (!this.selectedFile) {
+      return;
+    }
+
+    const v = this.productForm.getRawValue();
+    const formData = new FormData();
+
+    formData.append('BrandId', String(v.brandId));
+    formData.append('ProductName', String(v.productName).trim());
+    formData.append('Size', String(v.size));
+    formData.append('Color', String(v.color).trim());
+    formData.append('Price', String(v.price));
+    formData.append('ProductDescription', String(v.productDescription).trim());
+    formData.append('IsStock', String(!!v.isStock));
+    formData.append('IsPopular', String(!!v.isPopular));
+    formData.append('IsActive', String(!!v.isActive));
+    formData.append('ProductImage', this.selectedFile);
+
+    this.submitting = true;
+
+    this.myService.addProduct(formData).subscribe({
+      next: (res: any) => {
+        this.submitting = false;
+        this.resetForm();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Product added!',
+          text: res?.message || 'Your product has been added successfully.',
+          showCancelButton: true,
+          confirmButtonText: 'Add another',
+          cancelButtonText: 'Manage products',
+          confirmButtonColor: '#e10b1f',
+          cancelButtonColor: '#0a0a0c'
+        }).then(result => {
+          if (result.dismiss === Swal.DismissReason.cancel) {
+            this.router.navigate(['/admin/products']);
+          }
+        });
+      },
+      error: (err) => {
+        this.submitting = false;
+
+        Swal.fire({
+          icon: 'error',
+          title: 'Product failed',
+          text: err?.error?.message || 'Something went wrong. Please try again.',
+          confirmButtonColor: '#e10b1f'
+        });
+      }
+    });
+  }
+
+  private resetForm(): void {
+    this.productForm.reset(this.defaults);
+    this.selectedFile = null;
+    this.imagePreview = null;
+    this.imageError = '';
+  }
+
+  private focusFirstInvalid(): void {
+    (document.querySelector('form .ng-invalid[formControlName]') as HTMLElement | null)?.focus();
+  }
 }

@@ -257,10 +257,11 @@
 .profile-btn:focus-visible,
 .nav-link:focus-visible,
 .dd-item:focus-visible,
+.dd-tile:focus-visible,
+.dd-quick-btn:focus-visible,
 .search-go:focus-visible,
 .chip:focus-visible,
-.chip-clear:focus-visible,
-.admin-shortcut:focus-visible {
+.chip-clear:focus-visible {
   outline: 2px solid var(--ivory, #f5efe6);
   outline-offset: 2px;
   box-shadow: none;
@@ -347,12 +348,6 @@
   outline-offset: 2px;
 }
 
-/* sign-out row in the profile menu */
-.dd-out:hover .dd-ic {
-  border-color: var(--crimson-bright, #d71f2d);
-  background: var(--crimson, #b3121f);
-}
-
 /* ---------- Mobile menu: dim backdrop ---------- */
 .nav-backdrop {
   position: fixed;
@@ -423,14 +418,6 @@
   color: var(--crimson-bright, #d71f2d);
 }
 
-.spin-once {
-  animation: spinOnce 0.6s ease;
-}
-
-@keyframes spinOnce {
-  to { transform: rotate(180deg); }
-}
-
 .badge-count {
   position: absolute;
   top: -7px;
@@ -480,6 +467,15 @@
   background: rgba(179, 18, 31, 0.22);
 }
 
+/* admins get a subtle red ring so they can tell at a glance */
+.profile-btn.is-admin {
+  border-color: rgba(215, 31, 45, 0.55);
+}
+
+.profile-btn.is-admin .avatar {
+  border-color: var(--crimson-bright, #d71f2d);
+}
+
 .profile-name {
   max-width: 110px;
   overflow: hidden;
@@ -527,7 +523,7 @@
   outline-offset: 2px;
 }
 
-/* ---------- Dropdowns (dark glass) ---------- */
+/* ---------- Dropdown (dark glass) ---------- */
 .dd-wrap {
   position: relative;
 }
@@ -537,7 +533,7 @@
   top: calc(100% + 16px);
   right: 0;
   z-index: 1100;
-  width: 290px;
+  width: 300px;
   padding: 0;
   border: 1px solid var(--line, rgba(245, 239, 230, 0.14));
   border-top: 2px solid var(--crimson-bright, #d71f2d);
@@ -562,11 +558,11 @@
   transform: rotate(45deg);
 }
 
-/* the list scrolls inside, so long admin menus never run off screen
+/* the list scrolls inside, so the admin section never runs off screen
    and the pointer above is never clipped */
 .dd-body {
   position: relative;
-  max-height: min(72vh, 540px);
+  max-height: min(78vh, 600px);
   padding: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -634,22 +630,21 @@
   box-shadow: inset 2px 0 0 var(--crimson-bright, #d71f2d);
 }
 
-.dd-pill {
-  margin-left: auto;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--crimson, #b3121f);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
 .dd-divider {
   height: 1px;
   margin: 6px 4px;
   background: linear-gradient(90deg, transparent, var(--line, rgba(245, 239, 230, 0.2)), transparent);
 }
 
+/* sign-out row */
+.dd-out:hover .dd-ic {
+  border-color: var(--crimson-bright, #d71f2d);
+  background: var(--crimson, #b3121f);
+}
+
+/* identity block */
 .dd-profile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -685,6 +680,119 @@
 
 .dd-profile-text small {
   color: var(--slate, rgba(245, 239, 230, 0.62));
+}
+
+/* admin role badge */
+.dd-role {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid rgba(215, 31, 45, 0.6);
+  border-radius: 999px;
+  background: rgba(179, 18, 31, 0.28);
+  color: var(--ivory, #f5efe6);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.dd-role i {
+  color: var(--crimson-bright, #d71f2d);
+}
+
+/* ---------- Admin section inside the account menu ---------- */
+.admin-menu-item {
+  font-weight: 600;
+}
+
+.admin-menu-item .dd-ic {
+  border-color: rgba(215, 31, 45, 0.5);
+  background: rgba(179, 18, 31, 0.2);
+  color: var(--crimson-bright, #d71f2d);
+}
+
+.admin-menu-item:hover .dd-ic {
+  color: #fff;
+}
+
+/* 2x2 quick-nav tiles */
+.dd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 2px 0;
+}
+
+.dd-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--line, rgba(245, 239, 230, 0.14));
+  border-radius: 3px;
+  background: rgba(245, 239, 230, 0.03);
+  color: var(--ivory, #f5efe6);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dd-tile i {
+  color: var(--crimson-bright, #d71f2d);
+  font-size: 1.1rem;
+  transition: color 0.2s ease;
+}
+
+.dd-tile:hover,
+.dd-tile.active {
+  border-color: var(--crimson-bright, #d71f2d);
+  background: rgba(179, 18, 31, 0.28);
+  transform: translateY(-2px);
+}
+
+.dd-tile:hover i,
+.dd-tile.active i {
+  color: #fff;
+}
+
+/* quick-add buttons */
+.dd-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 2px 2px;
+}
+
+.dd-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 1px solid var(--crimson-bright, #d71f2d);
+  border-radius: 3px;
+  background: var(--crimson, #b3121f);
+  color: var(--ivory, #f5efe6);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.dd-quick-btn:hover {
+  background: transparent;
+  color: var(--crimson-bright, #d71f2d);
+  transform: translateY(-2px);
 }
 
 @keyframes ddIn {
@@ -874,66 +982,6 @@
   font-size: 0.78rem;
 }
 
-
-/* =====================================
-   ADMIN PANEL HEADER SHORTCUT
-   Same shape, height and type as the other header controls
-===================================== */
-
-.admin-shortcut {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  height: 42px;
-  margin: 0 4px;
-  padding: 0 16px;
-  border: 1px solid rgba(215, 31, 45, 0.55);
-  border-radius: 3px;
-  background: linear-gradient(135deg, rgba(179, 18, 31, 0.3), rgba(179, 18, 31, 0.1));
-  color: var(--ivory, #f5efe6);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.admin-shortcut i {
-  color: var(--crimson-bright, #d71f2d);
-  font-size: 1rem;
-  transition: color 0.25s ease;
-}
-
-.admin-shortcut:hover {
-  border-color: var(--crimson-bright, #d71f2d);
-  background: var(--crimson, #b3121f);
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-.admin-shortcut:hover i {
-  color: #fff;
-}
-
-/* Admin link inside the profile dropdown: readable on the dark menu */
-.admin-menu-item {
-  font-weight: 600;
-}
-
-.admin-menu-item .dd-ic {
-  border-color: rgba(215, 31, 45, 0.5);
-  background: rgba(179, 18, 31, 0.2);
-  color: var(--crimson-bright, #d71f2d);
-}
-
-.admin-menu-item:hover .dd-ic {
-  color: #fff;
-}
-
-
 /* ---------- Responsive ---------- */
 @media (max-width: 991.98px) {
   /* smooth height animation: the grid row goes from 0fr to 1fr */
@@ -992,16 +1040,6 @@
   .nav-item + .nav-item .nav-link {
     border-top: 1px solid rgba(245, 239, 230, 0.07);
   }
-
-  /* tablet: admin button becomes icon only to save room */
-  .admin-shortcut {
-    width: 42px;
-    padding: 0;
-  }
-
-  .admin-shortcut span {
-    display: none;
-  }
 }
 
 @media (max-width: 575.98px) {
@@ -1021,7 +1059,7 @@
     display: none;
   }
 
-  /* On phones the dropdowns span the full width under the navbar. */
+  /* On phones the dropdown spans the full width under the navbar. */
   .dd-wrap {
     position: static;
   }
@@ -1040,6 +1078,11 @@
 
   .dd-body {
     max-height: calc(100vh - 150px);
+  }
+
+  .dd-role {
+    top: 8px;
+    right: 8px;
   }
 
   .search-hint {
@@ -1061,14 +1104,13 @@
   }
 
   .icon-btn,
-  .burger,
-  .admin-shortcut {
+  .burger {
     width: 38px;
     height: 38px;
   }
 
-  .admin-shortcut {
-    margin: 0 2px;
+  .profile-btn {
+    margin-left: 6px;
   }
 
   .signin-btn span {
@@ -1095,8 +1137,7 @@
   .ann-msg,
   .announce,
   .logo-mark::after,
-  .badge-count.bump,
-  .spin-once {
+  .badge-count.bump {
     animation: none;
   }
 
@@ -1115,7 +1156,8 @@
   .nav-item,
   .bl,
   .nav-backdrop,
-  .admin-shortcut {
+  .dd-tile,
+  .dd-quick-btn {
     transition: none !important;
   }
 }

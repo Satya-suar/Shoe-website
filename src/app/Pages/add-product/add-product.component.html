@@ -1,8 +1,20 @@
 <section class="page-hero">
   <div class="container">
-    <p class="crumbs"><a routerLink="/">Home</a> / <a routerLink="/products">Shop</a> / Add product</p>
-    <h1>Add new product</h1>
-    <p>Fill in the details to put a new pair in the store.</p>
+    <p class="crumbs">
+      <a routerLink="/">Home</a> /
+      <a routerLink="/products">Shop</a> /
+      Add product
+    </p>
+
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+      <div>
+        <h1>Add new product</h1>
+        <p>Fill in the details to put a new pair in the store.</p>
+      </div>
+      <a routerLink="/admin/products" class="btn-kart btn-kart-ghost sm">
+        <i class="bi bi-arrow-left"></i> Back to products
+      </a>
+    </div>
   </div>
 </section>
 
@@ -10,97 +22,222 @@
   <div class="container">
     <form class="row g-4" [formGroup]="productForm" (ngSubmit)="onSubmit()" novalidate>
 
-      <!-- Details -->
+      <!-- ===== Details ===== -->
       <div class="col-lg-8">
         <div class="kart-card pad form-card">
+
           <h2 class="card-title-kart">Product details</h2>
+
+          <p class="sec-label">Basics</p>
           <div class="row g-3">
 
             <div class="col-md-6">
               <label class="form-label" for="p-brand">Brand</label>
               <select id="p-brand" class="form-select" formControlName="brandId"
-                [class.is-invalid]="productForm.get('brandId')?.touched && productForm.get('brandId')?.invalid">
-                <option value="">Select a brand</option>
-                @for (b of brands; track b.brandId) { <option [value]="b.brandId">{{ b.brandName }}</option> }
+                [class.is-invalid]="show('brandId')">
+                <option value="">{{ brandsLoading ? 'Loading brands...' : 'Select a brand' }}</option>
+                @for (b of brands; track b.brandId) {
+                  <option [value]="b.brandId">{{ b.brandName }}</option>
+                }
               </select>
-              @if (productForm.get('brandId')?.touched && productForm.get('brandId')?.invalid) { <p class="field-error">Please select a brand.</p> }
+
+              @if (brandsError) {
+                <p class="field-error">
+                  Couldn't load brands.
+                  <button type="button" class="link-btn" (click)="getBrands()">Retry</button>
+                </p>
+              } @else if (show('brandId')) {
+                <p class="field-error">Please select a brand.</p>
+              }
             </div>
 
             <div class="col-md-6">
               <label class="form-label" for="p-name">Product name</label>
-              <input id="p-name" class="form-control" formControlName="productName" placeholder="e.g. Air Runner"
-                [class.is-invalid]="productForm.get('productName')?.touched && productForm.get('productName')?.invalid">
-              @if (productForm.get('productName')?.touched && productForm.get('productName')?.invalid) { <p class="field-error">Enter at least 3 characters.</p> }
+              <input id="p-name" class="form-control" formControlName="productName"
+                placeholder="e.g. Air Runner" autocomplete="off"
+                [class.is-invalid]="show('productName')">
+              @if (show('productName')) {
+                <p class="field-error">
+                  {{ err('productName', 'minlength') ? 'Enter at least 3 characters.' : 'Product name is required.' }}
+                </p>
+              }
             </div>
+
+          </div>
+
+          <p class="sec-label">Specifications</p>
+          <div class="row g-3">
 
             <div class="col-md-4">
               <label class="form-label" for="p-size">Size</label>
-              <input id="p-size" type="number" class="form-control" formControlName="size" placeholder="e.g. 9"
-                [class.is-invalid]="productForm.get('size')?.touched && productForm.get('size')?.invalid">
-              @if (productForm.get('size')?.touched && productForm.get('size')?.invalid) { <p class="field-error">Enter a valid size.</p> }
+              <input id="p-size" type="number" min="1" class="form-control" formControlName="size"
+                placeholder="e.g. 9"
+                [class.is-invalid]="show('size')">
+              @if (show('size')) {
+                <p class="field-error">
+                  {{ err('size', 'min') ? 'Enter a valid size.' : 'Size is required.' }}
+                </p>
+              }
             </div>
 
             <div class="col-md-4">
               <label class="form-label" for="p-color">Color</label>
-              <input id="p-color" class="form-control" formControlName="color" placeholder="e.g. Red"
-                [class.is-invalid]="productForm.get('color')?.touched && productForm.get('color')?.invalid">
-              @if (productForm.get('color')?.touched && productForm.get('color')?.invalid) { <p class="field-error">Color is required.</p> }
+              <input id="p-color" class="form-control" formControlName="color"
+                placeholder="e.g. Red" autocomplete="off"
+                [class.is-invalid]="show('color')">
+              @if (show('color')) {
+                <p class="field-error">Color is required.</p>
+              }
             </div>
 
             <div class="col-md-4">
-              <label class="form-label" for="p-price">Price (₹)</label>
-              <input id="p-price" type="number" class="form-control" formControlName="price" placeholder="e.g. 2999"
-                [class.is-invalid]="productForm.get('price')?.touched && productForm.get('price')?.invalid">
-              @if (productForm.get('price')?.touched && productForm.get('price')?.invalid) { <p class="field-error">Price must be at least 100.</p> }
+              <label class="form-label" for="p-price">Price</label>
+              <div class="input-group">
+                <span class="input-group-text">&#8377;</span>
+                <input id="p-price" type="number" min="100" class="form-control" formControlName="price"
+                  placeholder="e.g. 2999"
+                  [class.is-invalid]="show('price')">
+              </div>
+              @if (show('price')) {
+                <p class="field-error">
+                  {{ err('price', 'min') ? 'Price must be at least ₹100.' : 'Price is required.' }}
+                </p>
+              }
             </div>
 
-            <div class="col-12">
-              <label class="form-label" for="p-desc">Description</label>
-              <textarea id="p-desc" rows="4" class="form-control" formControlName="productDescription" placeholder="Describe the shoe"
-                [class.is-invalid]="productForm.get('productDescription')?.touched && productForm.get('productDescription')?.invalid"></textarea>
-              @if (productForm.get('productDescription')?.touched && productForm.get('productDescription')?.invalid) { <p class="field-error">Description is required.</p> }
+          </div>
+
+          <p class="sec-label">Description</p>
+          <div>
+            <label class="form-label visually-hidden" for="p-desc">Description</label>
+            <textarea id="p-desc" rows="5" class="form-control" formControlName="productDescription"
+              placeholder="Describe the shoe: material, fit, comfort, best use..."
+              [class.is-invalid]="show('productDescription')"></textarea>
+
+            <div class="d-flex justify-content-between gap-3">
+              <div>
+                @if (show('productDescription')) {
+                  <p class="field-error">Description is required.</p>
+                }
+              </div>
+              <p class="char-count">{{ descLength }} characters</p>
             </div>
           </div>
+
         </div>
       </div>
 
-      <!-- Image + options -->
+      <!-- ===== Image + options + actions ===== -->
       <div class="col-lg-4">
-        <div class="kart-card pad form-card mb-4">
-          <h2 class="card-title-kart">Product image</h2>
-          <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)">
+        <div class="side-sticky">
 
-          @if (!imagePreview) {
-            <button type="button" class="upload-box" (click)="fileInput.click()">
-              <i class="bi bi-cloud-arrow-up"></i>
-              <strong>Upload image</strong>
-              <span>Click to choose a photo</span>
+          <!-- Image -->
+          <div class="kart-card pad form-card">
+            <h2 class="card-title-kart">Product image</h2>
+
+            <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)">
+
+            @if (!imagePreview) {
+              <button type="button" class="upload-box"
+                [class.dragging]="dragging"
+                [class.has-error]="!!imageError"
+                (click)="fileInput.click()"
+                (dragover)="onDragOver($event)"
+                (dragleave)="onDragLeave($event)"
+                (drop)="onDrop($event)">
+                <i class="bi bi-cloud-arrow-up"></i>
+                <strong>Upload image</strong>
+                <span>Click to choose, or drag a photo here</span>
+                <small>PNG, JPG or WEBP &middot; max 5 MB</small>
+              </button>
+            } @else {
+              <div class="preview-card">
+                <img [src]="imagePreview" alt="Product preview">
+
+                <div class="file-meta">
+                  <span class="file-name">{{ selectedFile?.name }}</span>
+                  <small>{{ fileSize }}</small>
+                </div>
+
+                <div class="preview-actions">
+                  <button type="button" class="btn-kart btn-kart-dark sm" (click)="fileInput.click()">
+                    <i class="bi bi-arrow-repeat"></i> Replace
+                  </button>
+                  <button type="button" class="btn-kart btn-kart-outline sm" (click)="removeImage()">
+                    <i class="bi bi-trash3"></i> Remove
+                  </button>
+                </div>
+              </div>
+
+              <!-- live summary -->
+              <div class="pv-meta">
+                <span class="pv-brand">{{ selectedBrandName || 'Brand' }}</span>
+                <strong class="pv-name">{{ productForm.value.productName || 'Product name' }}</strong>
+                <span class="pv-price">
+                  {{ productForm.value.price ? (productForm.value.price | currency:'INR':'symbol':'1.0-0') : '₹ —' }}
+                </span>
+              </div>
+            }
+
+            @if (imageError) {
+              <p class="field-error">{{ imageError }}</p>
+            }
+          </div>
+
+          <!-- Options -->
+          <div class="kart-card pad">
+            <h2 class="card-title-kart">Options</h2>
+
+            <label class="opt" for="o-stock">
+              <span class="opt-text">
+                <strong>In stock</strong>
+                <small>Customers can order this pair</small>
+              </span>
+              <input id="o-stock" class="toggle" type="checkbox" role="switch" formControlName="isStock">
+            </label>
+
+            <label class="opt" for="o-pop">
+              <span class="opt-text">
+                <strong>Popular product</strong>
+                <small>Show on the home page</small>
+              </span>
+              <input id="o-pop" class="toggle" type="checkbox" role="switch" formControlName="isPopular">
+            </label>
+
+            <label class="opt" for="o-act">
+              <span class="opt-text">
+                <strong>Active</strong>
+                <small>Visible in the store</small>
+              </span>
+              <input id="o-act" class="toggle" type="checkbox" role="switch" formControlName="isActive">
+            </label>
+          </div>
+
+          <!-- Actions -->
+          <div>
+            <button type="submit" class="btn-kart btn-glow btn-flip lg block" [disabled]="submitting">
+              <span class="flip">
+                <span class="front">
+                  @if (submitting) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    Adding product...
+                  } @else {
+                    <i class="bi bi-plus-circle-fill"></i> Add product
+                  }
+                </span>
+                <span class="back">
+                  <i class="bi bi-lightning-charge-fill"></i>
+                  {{ submitting ? 'Hang tight' : 'Publish it' }}
+                </span>
+              </span>
             </button>
-          } @else {
-            <div class="preview-card">
-              <img [src]="imagePreview" alt="Product preview">
-              <button type="button" class="btn-kart btn-kart-dark sm" (click)="fileInput.click()"><i class="bi bi-arrow-repeat"></i> Replace</button>
-            </div>
-          }
-          @if (imageError) { <p class="field-error">Please upload a product image.</p> }
-        </div>
 
-        <div class="kart-card pad">
-          <h2 class="card-title-kart">Options</h2>
-          <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="o-stock" formControlName="isStock"><label class="form-check-label" for="o-stock">In stock</label></div>
-          <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="o-pop" formControlName="isPopular"><label class="form-check-label" for="o-pop">Show in popular products</label></div>
-          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="o-act" formControlName="isActive"><label class="form-check-label" for="o-act">Active</label></div>
+            <a routerLink="/admin/products" class="btn-kart btn-kart-outline block mt-2">Cancel</a>
+          </div>
+
         </div>
       </div>
 
-      <div class="col-12">
-        <button type="submit" class="btn-kart btn-glow btn-flip lg">
-          <span class="flip">
-            <span class="front"><i class="bi bi-plus-circle-fill"></i> Add product</span>
-            <span class="back"><i class="bi bi-lightning-charge-fill"></i> Publish it</span>
-          </span>
-        </button>
-      </div>
     </form>
   </div>
 </section>

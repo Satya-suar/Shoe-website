@@ -1,12 +1,19 @@
 <section class="page-hero">
   <div class="container">
-    <p class="crumbs"><a routerLink="/">Home</a> / <a routerLink="/brands">Brands</a> / Add brand</p>
+    <p class="crumbs">
+      <a routerLink="/">Home</a> /
+      <a routerLink="/brands">Brands</a> /
+      Add brand
+    </p>
+
     <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
       <div>
         <h1>Add new brand</h1>
         <p>Create a brand for your shoe collection.</p>
       </div>
-      <a routerLink="/brands" class="btn-kart btn-kart-ghost sm"><i class="bi bi-arrow-left"></i> Back to brands</a>
+      <a routerLink="/admin/brands" class="btn-kart btn-kart-ghost sm">
+        <i class="bi bi-arrow-left"></i> Back to brands
+      </a>
     </div>
   </div>
 </section>
@@ -15,45 +22,97 @@
   <div class="container">
     <div class="row justify-content-center">
       <div class="col-lg-6">
+
         <form class="kart-card pad form-card" [formGroup]="brandForm" (ngSubmit)="onSubmit()" novalidate>
 
-          <div class="mb-3">
+          <h2 class="card-title-kart">Brand details</h2>
+
+          <!-- Name -->
+          <div class="mb-4">
             <label class="form-label" for="brand-name">Brand name</label>
-            <input id="brand-name" type="text" class="form-control" formControlName="brandName" placeholder="Enter brand name"
-              [class.is-invalid]="brandName?.touched && brandName?.hasError('required')">
-            @if (brandName?.touched && brandName?.hasError('required')) {
-              <p class="field-error">Brand name is required.</p>
-            }
+            <input id="brand-name" type="text" class="form-control" formControlName="brandName"
+              placeholder="Enter brand name" maxlength="50" autocomplete="off"
+              [class.is-invalid]="showNameError">
+
+            <div class="d-flex justify-content-between gap-3">
+              <div>
+                @if (showNameError) {
+                  <p class="field-error">
+                    {{ brandName.hasError('minlength') ? 'Enter at least 2 characters.' : 'Brand name is required.' }}
+                  </p>
+                }
+              </div>
+              <p class="char-count">{{ nameLength }}/50</p>
+            </div>
           </div>
 
+          <!-- Logo -->
           <div class="mb-4">
             <label class="form-label">Brand logo</label>
             <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelect($event)">
 
             @if (!imagePreview) {
-              <button type="button" class="upload-box" (click)="fileInput.click()">
+              <button type="button" class="upload-box"
+                [class.dragging]="dragging"
+                [class.has-error]="!!logoError"
+                (click)="fileInput.click()"
+                (dragover)="onDragOver($event)"
+                (dragleave)="onDragLeave($event)"
+                (drop)="onDrop($event)">
                 <i class="bi bi-cloud-arrow-up"></i>
                 <strong>Upload brand logo</strong>
-                <span>Click to choose an image</span>
+                <span>Click to choose, or drag an image here</span>
+                <small>PNG, JPG, WEBP or SVG &middot; max 2 MB</small>
               </button>
             } @else {
               <div class="preview-card">
-                <img [src]="imagePreview" alt="Brand logo preview">
-                <button type="button" class="btn-kart btn-kart-dark sm" (click)="fileInput.click()">
-                  <i class="bi bi-arrow-repeat"></i> Replace
-                </button>
+                <div class="logo-tile">
+                  <img [src]="imagePreview" alt="Brand logo preview">
+                </div>
+
+                <div class="file-meta">
+                  <span class="file-name">{{ selectedFile?.name }}</span>
+                  <small>{{ fileSize }}</small>
+                </div>
+
+                <div class="preview-actions">
+                  <button type="button" class="btn-kart btn-kart-dark sm" (click)="fileInput.click()">
+                    <i class="bi bi-arrow-repeat"></i> Replace
+                  </button>
+                  <button type="button" class="btn-kart btn-kart-outline sm" (click)="removeLogo()">
+                    <i class="bi bi-trash3"></i> Remove
+                  </button>
+                </div>
               </div>
             }
-            @if (logoError && !selectedFile) { <p class="field-error">Please upload a logo.</p> }
+
+            @if (logoError) {
+              <p class="field-error">{{ logoError }}</p>
+            }
           </div>
 
-          <button type="submit" class="btn-kart btn-glow btn-flip lg block" [disabled]="brandForm.invalid || !selectedFile">
+          <!-- Actions -->
+          <button type="submit" class="btn-kart btn-glow btn-flip lg block" [disabled]="submitting">
             <span class="flip">
-              <span class="front"><i class="bi bi-plus-circle-fill"></i> Add brand</span>
-              <span class="back"><i class="bi bi-lightning-charge-fill"></i> Save it</span>
+              <span class="front">
+                @if (submitting) {
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  Saving brand...
+                } @else {
+                  <i class="bi bi-plus-circle-fill"></i> Add brand
+                }
+              </span>
+              <span class="back">
+                <i class="bi bi-lightning-charge-fill"></i>
+                {{ submitting ? 'Hang tight' : 'Save it' }}
+              </span>
             </span>
           </button>
+
+          <a routerLink="/admin/brands" class="btn-kart btn-kart-outline block mt-2">Cancel</a>
+
         </form>
+
       </div>
     </div>
   </div>
