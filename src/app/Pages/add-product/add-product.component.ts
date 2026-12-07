@@ -11,7 +11,8 @@ import { Router, RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { MyServiceService } from '../../Common-Service/my-service.service';
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB per image
+const MAX_EXTRA_IMAGES = 3;              // extra images shown under the main image
 
 /** Rejects values that are only spaces (Validators.required lets "   " through). */
 function notBlank(control: AbstractControl): ValidationErrors | null {
@@ -68,6 +69,12 @@ export class AddProductComponent implements OnInit {
   imagePreview: string | null = null;
   imageError = '';
   dragging = false;
+
+  // Extra images (up to 3). Shown as small boxes under the big image on the product page.
+  readonly maxExtra = MAX_EXTRA_IMAGES;
+  extras: { file: File; preview: string | null }[] = [];
+  extraError = '';
+  extraDragging = false;
 
   // Submit state (prevents double submits)
   submitting = false;
@@ -170,6 +177,77 @@ export class AddProductComponent implements OnInit {
     this.imagePreview = null;
   }
 
+  // ---------- Extra images ----------
+  /** Placeholder boxes still free (0, 1, 2 ...). */
+  get emptySlots(): number[] {
+    return Array.from({ length: Math.max(0, this.maxExtra - this.extras.length) }, (_, i) => i);
+  }
+
+  onExtraSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+
+    // reset so choosing the same file again still fires (change)
+    input.value = '';
+
+    this.addExtraFiles(files);
+  }
+
+  onExtraDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.extraDragging = true;
+  }
+
+  onExtraDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.extraDragging = false;
+  }
+
+  onExtraDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.extraDragging = false;
+    this.addExtraFiles(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  private addExtraFiles(files: File[]): void {
+    this.extraError = '';
+
+    for (const file of files) {
+      if (this.extras.length >= this.maxExtra) {
+        this.extraError = `You can add up to ${this.maxExtra} extra images.`;
+        break;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        this.extraError = 'Only image files are allowed.';
+        continue;
+      }
+
+      if (file.size > MAX_IMAGE_BYTES) {
+        this.extraError = `"${file.name}" is larger than 5 MB.`;
+        continue;
+      }
+
+      const same = (f: File) => f.name === file.name && f.size === file.size;
+      if (this.extras.some(e => same(e.file)) || (this.selectedFile && same(this.selectedFile))) {
+        this.extraError = `"${file.name}" is already added.`;
+        continue;
+      }
+
+      const item: { file: File; preview: string | null } = { file, preview: null };
+      this.extras.push(item);
+
+      const reader = new FileReader();
+      reader.onload = () => (item.preview = reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeExtra(index: number): void {
+    this.extras.splice(index, 1);
+    this.extraError = '';
+  }
+
   get fileSize(): string {
     const bytes = this.selectedFile?.size ?? 0;
     return bytes >= 1024 * 1024
@@ -211,6 +289,11 @@ export class AddProductComponent implements OnInit {
     formData.append('IsActive', String(!!v.isActive));
     formData.append('ProductImage', this.selectedFile);
 
+    // Extra images: sent as a repeated "AdditionalImages" field (List<IFormFile> in .NET)
+    for (const extra of this.extras) {
+      formData.append('AdditionalImages', extra.file);
+    }
+
     this.submitting = true;
 
     this.myService.addProduct(formData).subscribe({
@@ -251,6 +334,8 @@ export class AddProductComponent implements OnInit {
     this.selectedFile = null;
     this.imagePreview = null;
     this.imageError = '';
+    this.extras = [];
+    this.extraError = '';
   }
 
   private focusFirstInvalid(): void {

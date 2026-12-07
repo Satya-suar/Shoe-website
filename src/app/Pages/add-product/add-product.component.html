@@ -133,7 +133,9 @@
 
           <!-- Image -->
           <div class="kart-card pad form-card">
-            <h2 class="card-title-kart">Product image</h2>
+            <h2 class="card-title-kart">Product images</h2>
+
+            <p class="sec-label">Main image</p>
 
             <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)">
 
@@ -181,6 +183,49 @@
 
             @if (imageError) {
               <p class="field-error">{{ imageError }}</p>
+            }
+
+            <!-- More images (optional) -->
+            <p class="sec-label">More images <span class="sec-opt">Optional</span></p>
+
+            <input #extraInput type="file" accept="image/*" multiple hidden (change)="onExtraSelected($event)">
+
+            <div class="extra-grid"
+              [class.dragging]="extraDragging"
+              (dragover)="onExtraDragOver($event)"
+              (dragleave)="onExtraDragLeave($event)"
+              (drop)="onExtraDrop($event)">
+
+              @for (e of extras; track e.file; let i = $index) {
+                <div class="extra-slot filled">
+                  @if (e.preview) {
+                    <img [src]="e.preview" [alt]="'Extra image ' + (i + 1)">
+                  }
+                  <button type="button" class="extra-x"
+                    [attr.aria-label]="'Remove extra image ' + (i + 1)"
+                    (click)="removeExtra(i)">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              }
+
+              @for (s of emptySlots; track s) {
+                <button type="button" class="extra-slot add" aria-label="Add extra image"
+                  (click)="extraInput.click()">
+                  <i class="bi bi-plus-lg"></i>
+                  <span>Add</span>
+                </button>
+              }
+
+            </div>
+
+            <p class="extra-hint">
+              Up to {{ maxExtra }} images &middot; {{ extras.length }}/{{ maxExtra }} added.
+              They appear as small boxes under the main image; customers click one to view it large.
+            </p>
+
+            @if (extraError) {
+              <p class="field-error">{{ extraError }}</p>
             }
           </div>
 

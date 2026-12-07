@@ -5,7 +5,8 @@
     <!-- Top Navigation -->
     <div class="dt-bar">
       <a routerLink="/products" class="dt-back">
-        <i class="bi bi-arrow-left"></i> Back to collections
+        <i class="bi bi-arrow-left"></i>
+        Back to collections
       </a>
 
       <p class="dt-crumbs">
@@ -48,16 +49,26 @@
 
       <div class="row g-4 g-lg-5 align-items-start">
 
-        <!-- Product Image -->
+        <!-- Product Gallery -->
         <div class="col-lg-6">
 
           <div class="dt-gallery" appReveal revealFrom="left">
 
+            <!-- Main Image -->
             <div class="details-img">
 
-              <img
-                [src]="imageUrl + product.productImage"
-                [alt]="product.productName">
+              @if (mainImage) {
+                <img
+                  class="dt-main"
+                  [src]="mainImage"
+                  [alt]="product.productName"
+                  (error)="onMainImageError()">
+              } @else {
+                <div class="dt-image-placeholder">
+                  <i class="bi bi-image"></i>
+                  <span>Image unavailable</span>
+                </div>
+              }
 
               <!-- Stock Status -->
               <span
@@ -65,6 +76,7 @@
                 [class.out]="!product.isStock">
 
                 <i class="dot"></i>
+
                 {{ product.isStock ? 'Available' : 'Out of stock' }}
 
               </span>
@@ -87,6 +99,48 @@
                 </i>
 
               </button>
+
+            </div>
+
+            <!-- Three Thumbnail Slots -->
+            <div
+              class="dt-thumbs"
+              role="group"
+              aria-label="More product images">
+
+              @for (src of thumbSlots; track $index; let i = $index) {
+
+                @if (src) {
+
+                  <button
+                    type="button"
+                    class="dt-thumb"
+                    [class.selected]="images[i + 1] === src"
+                    [attr.aria-label]="'Show product image ' + (i + 2)"
+                    (click)="swapImage(i)">
+
+                    <img
+                      [src]="src"
+                      [alt]="product.productName + ' view ' + (i + 2)"
+                      loading="lazy"
+                      (error)="dropImage(src)">
+
+                  </button>
+
+                } @else {
+
+                  <div
+                    class="dt-thumb dt-thumb-empty"
+                    aria-hidden="true">
+
+                    <i class="bi bi-image"></i>
+                    <span>View {{ i + 2 }}</span>
+
+                  </div>
+
+                }
+
+              }
 
             </div>
 
@@ -178,9 +232,7 @@
                     aria-label="Decrease quantity"
                     [disabled]="qty <= 1"
                     (click)="changeQty(-1)">
-
                     &minus;
-
                   </button>
 
                   <span>{{ qty }}</span>
@@ -190,9 +242,7 @@
                     aria-label="Increase quantity"
                     [disabled]="qty >= 10"
                     (click)="changeQty(1)">
-
                     +
-
                   </button>
 
                 </div>
@@ -217,7 +267,6 @@
                   (click)="addToCart()">
 
                   <span class="flip">
-
                     <span class="front">
                       <i class="bi bi-bag-plus"></i>
                       Add to cart
@@ -227,19 +276,17 @@
                       <i class="bi bi-lightning-charge-fill"></i>
                       Grab it
                     </span>
-
                   </span>
 
                 </button>
 
-                <!-- Buy Now - Navigate to Checkout -->
+                <!-- Buy Now -->
                 <button
                   type="button"
                   class="btn-kart btn-kart-dark btn-flip sm"
                   (click)="goToCheckout()">
 
                   <span class="flip">
-
                     <span class="front">
                       <i class="bi bi-bag-check"></i>
                       Buy now
@@ -249,7 +296,6 @@
                       <i class="bi bi-arrow-right-circle"></i>
                       Check out
                     </span>
-
                   </span>
 
                 </button>
@@ -260,12 +306,10 @@
 
               <!-- Out of Stock Message -->
               <div class="oos-note">
-
                 <i class="bi bi-info-circle"></i>
 
                 This piece is currently out of stock.
                 Save it to your wishlist and check back later.
-
               </div>
 
             }

@@ -137,6 +137,81 @@
 .toggle:checked { background: var(--red); box-shadow: var(--glow-sm); }
 .toggle:checked::after { transform: translateX(20px); }
 
+
+/* ---------- Extra images ---------- */
+.sec-opt {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--slate);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+}
+
+.extra-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 2px;
+  border-radius: 14px;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.extra-grid.dragging { background: var(--red-soft); box-shadow: 0 0 0 2px rgba(225, 11, 31, 0.45); }
+
+.extra-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.extra-slot.add {
+  gap: 0;
+  align-content: center;
+  border: 2px dashed rgba(225, 11, 31, 0.4);
+  background: var(--red-soft);
+  color: var(--red);
+  cursor: pointer;
+  transition: transform 0.25s, box-shadow 0.25s, background 0.25s, border-color 0.25s;
+}
+.extra-slot.add i { font-size: 1.3rem; }
+.extra-slot.add span { color: var(--slate); font-size: 0.72rem; font-weight: 600; }
+.extra-slot.add:hover { transform: translateY(-2px); background: #fff; border-color: var(--red); box-shadow: var(--glow-sm); }
+
+.extra-slot.filled {
+  border: 1.5px solid var(--line);
+  background: var(--paper-dim);
+  animation: floatIn 0.3s ease both;
+}
+.extra-slot.filled img { width: 100%; height: 100%; padding: 6px; object-fit: contain; }
+
+.extra-x {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--black);
+  color: #fff;
+  font-size: 0.65rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.extra-x:hover { background: var(--red); transform: scale(1.1); }
+
+.extra-hint { margin: 10px 0 0; color: var(--slate); font-size: 0.78rem; line-height: 1.5; }
+
+@keyframes floatIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+
 /* no flip while the request is running */
 .btn-flip:disabled .flip { transform: none; }
 

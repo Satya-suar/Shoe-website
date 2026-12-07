@@ -55,44 +55,105 @@
         </div>
       </div>
 
-      <!-- cards -->
+      <!-- cards (same design as the shop card) -->
       <div class="row g-3 g-lg-4">
         @for (item of visible(); track item.id; let i = $index) {
           <div class="col-12 col-sm-6 col-lg-4 col-xl-3" appReveal [revealDelay]="(i % 4) * 80">
-            <article class="wish-card h-100">
 
-              <div class="wish-img">
+            <article class="card shoe-card h-100">
+
+              <!-- Product image -->
+              <div class="shoe-card-img">
+
                 <div class="ratio ratio-4x3">
                   <a [routerLink]="['/products', item.id]" [attr.aria-label]="'View ' + item.name">
                     <img [src]="item.image" [alt]="item.name" loading="lazy">
                   </a>
                 </div>
-                <span class="wish-badge"><i class="bi bi-heart-fill"></i> Saved</span>
-                <button type="button" class="wish-remove" title="Remove from wishlist"
-                  [attr.aria-label]="'Remove ' + item.name + ' from wishlist'" (click)="remove(item)">
+
+                <!-- Stock status (shown once product details are loaded) -->
+                @if (info(item); as p) {
+                  <span class="stock-chip" [class.out]="!p.isStock">
+                    <span class="stock-dot"></span>
+                    {{ p.isStock ? 'In stock' : 'Sold out' }}
+                  </span>
+                }
+
+                <!-- Wishlist: filled heart, click removes -->
+                <button type="button" class="wish-btn active" title="Remove from wishlist"
+                  [attr.aria-label]="'Remove ' + item.name + ' from wishlist'"
+                  (click)="remove(item)">
                   <i class="bi bi-heart-fill"></i>
                 </button>
+
               </div>
 
-              <div class="wish-body d-flex flex-column">
-                <h3 class="wish-name"><a [routerLink]="['/products', item.id]">{{ item.name }}</a></h3>
-                <p class="wish-price">{{ item.price | currency:'INR':'symbol':'1.0-2' }}</p>
+              <!-- Product information -->
+              <div class="card-body d-flex flex-column">
 
-                <div class="row g-2 flex-nowrap mt-auto">
-                  <div class="col">
-                    <button type="button" class="btn-cart w-100" (click)="moveToCart(item)">
-                      <i class="bi bi-bag-plus"></i> Move to cart
-                    </button>
+                @if (info(item)?.brandName) {
+                  <p class="shoe-brand">{{ info(item).brandName }}</p>
+                }
+
+                <h3 class="shoe-name">
+                  <a [routerLink]="['/products', item.id]">{{ item.name }}</a>
+                </h3>
+
+                <!-- Size and colour -->
+                @if (info(item); as p) {
+                  @if (p.size != null || p.color) {
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+
+                      @if (p.size != null) {
+                        <span class="tag">
+                          <i class="bi bi-rulers"></i>
+                          {{ p.size }}
+                        </span>
+                      }
+
+                      @if (p.color) {
+                        <span class="tag tag-icon" [title]="p.color" [attr.aria-label]="'Color: ' + p.color">
+                          <i class="bi bi-palette-fill"></i>
+                          <span>{{ p.color }}</span>
+                        </span>
+                      }
+
+                    </div>
+                  }
+                }
+
+                <!-- Price and actions -->
+                <div class="mt-auto">
+
+                  <p class="shoe-price">
+                    {{ item.price | currency:'INR':'symbol':'1.0-2' }}
+                  </p>
+
+                  <div class="row g-2 flex-nowrap">
+
+                    <div class="col">
+                      <button type="button" class="btn-cart w-100"
+                        [disabled]="!inStock(item)"
+                        (click)="moveToCart(item)">
+                        <i class="bi bi-bag-plus"></i>
+                        {{ inStock(item) ? 'Move to cart' : 'Out of stock' }}
+                      </button>
+                    </div>
+
+                    <div class="col-auto">
+                      <a class="btn-eye" [routerLink]="['/products', item.id]" [attr.aria-label]="'View ' + item.name">
+                        <i class="bi bi-eye"></i>
+                      </a>
+                    </div>
+
                   </div>
-                  <div class="col-auto">
-                    <a class="btn-eye" [routerLink]="['/products', item.id]" [attr.aria-label]="'View ' + item.name">
-                      <i class="bi bi-eye"></i>
-                    </a>
-                  </div>
+
                 </div>
+
               </div>
 
             </article>
+
           </div>
         } @empty {
           <div class="col-12">

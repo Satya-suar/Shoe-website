@@ -17,7 +17,7 @@
   </div>
 
   <!-- ALERTS -->
-  @if (error()) {
+  @if (error() && !showEditModal()) {
     <div class="alert alert-error" role="alert">
       <i class="bi bi-exclamation-octagon-fill alert-icon" aria-hidden="true"></i>
       <div class="alert-body">
@@ -383,7 +383,7 @@
         (ngSubmit)="updateProduct()"
       >
 
-        <!-- IMAGE -->
+        <!-- MAIN IMAGE -->
         <div class="image-upload-section">
 
           <div class="image-preview">
@@ -394,8 +394,8 @@
           </div>
 
           <div class="image-upload-content">
-            <strong>Product image</strong>
-            <p>Upload JPG, PNG or WEBP image.</p>
+            <strong>Main image</strong>
+            <p>Upload JPG, PNG or WEBP image (max 5 MB).</p>
 
             <input
               type="file"
@@ -403,6 +403,96 @@
               (change)="onImageSelected($event)"
             />
           </div>
+
+        </div>
+
+        <!-- MORE IMAGES -->
+        <div class="form-group extras-group">
+
+          <label>
+            More images
+            <span class="opt-tag">Optional &middot; up to {{ maxExtra }}</span>
+          </label>
+
+          @if (extrasLoading()) {
+
+            <div class="extras-loading">
+              <span class="dot-spinner sm" role="status" aria-label="Loading"></span>
+              Loading current images...
+            </div>
+
+          } @else if (!extrasKnown()) {
+
+            <p class="extras-note">
+              <i class="bi bi-info-circle"></i>
+              Couldn't load this product's extra images, so they will stay unchanged when you save.
+              <button type="button" class="link-btn" (click)="loadExtras()">Retry</button>
+            </p>
+
+          } @else {
+
+            <input
+              #extraInput
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp"
+              multiple
+              hidden
+              (change)="onExtraSelected($event)"
+            />
+
+            <div class="extra-grid"
+              [class.dragging]="extraDragging"
+              (dragover)="onExtraDragOver($event)"
+              (dragleave)="onExtraDragLeave($event)"
+              (drop)="onExtraDrop($event)">
+
+              @for (e of editExtras; track e; let i = $index) {
+                <div class="extra-slot filled">
+
+                  @if (e.url) {
+                    <img [src]="e.url" [alt]="'Extra image ' + (i + 1)" />
+                  }
+
+                  @if (e.file) {
+                    <span class="extra-badge">New</span>
+                  }
+
+                  <button
+                    type="button"
+                    class="extra-x"
+                    [attr.aria-label]="'Remove extra image ' + (i + 1)"
+                    (click)="removeExtra(i)">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+
+                </div>
+              }
+
+              @for (s of emptySlots; track s) {
+                <button
+                  type="button"
+                  class="extra-slot add"
+                  aria-label="Add extra image"
+                  (click)="extraInput.click()">
+                  <i class="bi bi-plus-lg"></i>
+                  <span>Add</span>
+                </button>
+              }
+
+            </div>
+
+            <p class="extra-hint">
+              {{ editExtras.length }}/{{ maxExtra }} images. They appear as small boxes under the main image on the product page.
+              @if (newExtraCount > 0) {
+                {{ newExtraCount }} new {{ newExtraCount === 1 ? 'image' : 'images' }} will upload when you save.
+              }
+            </p>
+
+          }
+
+          @if (extraError) {
+            <p class="extra-error">{{ extraError }}</p>
+          }
 
         </div>
 
@@ -494,7 +584,7 @@
           <button
             type="submit"
             class="save-btn"
-            [disabled]="saving()"
+            [disabled]="saving() || extrasLoading()"
           >
             {{ saving() ? 'Saving...' : 'Save changes' }}
           </button>
