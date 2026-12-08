@@ -1,6 +1,13 @@
 
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -8,12 +15,18 @@ import { firstValueFrom, forkJoin, of, combineLatest } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
 import Swal from 'sweetalert2';
+import * as QRCode from 'qrcode';
+import { Html5Qrcode } from 'html5-qrcode';
 
 import { CartService } from '../../Common-Service/cart.service';
 import { CheckoutApiService } from '../../Common-Service/checkout-api.service';
+import { DemoPaymentApiService } from '../../Common-Service/demo-payment-api.service';
 import { MyServiceService } from '../../Common-Service/my-service.service';
 import { ProfileService } from '../../Common-Service/profile.service';
 import { CustomerAddress } from '../../Common-Service/customer-address.service';
+
+type PaymentMethod = 'COD' | 'DEMO_UPI';
+type DemoPaymentResult = 'SUCCESS' | 'FAILED';
 
 @Component({
   selector: 'app-checkout',
@@ -26,13 +39,14 @@ import { CustomerAddress } from '../../Common-Service/customer-address.service';
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.css'
 })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
 
   // Services
   cart = inject(CartService);
   user = inject(ProfileService);
 
   private checkoutApi = inject(CheckoutApiService);
+  private demoPaymentApi = inject(DemoPaymentApiService);
   private api = inject(MyServiceService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -45,6 +59,25 @@ export class CheckoutComponent implements OnInit {
 
   isLoading = false;
   notFound = false;
+
+  // Payment selection
+  selectedPaymentMethod = signal<PaymentMethod>('COD');
+
+  // Demo UPI states
+  demoQrImage = signal('');
+  demoQrPayload = signal('');
+  demoTransactionReference = signal('');
+  demoOrderId = signal<number | null>(null);
+  demoOrderNumber = signal('');
+  demoPaymentStatus = signal('');
+  demoScanVerified = signal(false);
+  demoScannerRunning = signal(false);
+  demoScannerError = signal('');
+  demoPaymentMessage = signal('');
+  demoPaymentBusy = signal(false);
+
+  private html5QrCode: Html5Qrcode | null = null;
+  private scanInProgress = false;
 
   // Direct checkout / Buy Now
   isDirectCheckout = false;
@@ -65,8 +98,7 @@ export class CheckoutComponent implements OnInit {
     return this.form.controls;
   }
 
-  // Use a method instead of computed here because
-  // Reactive FormControl values are not Angular signals.
+  // Selected delivery address
   selectedAddress(): CustomerAddress | null {
     const id = Number(this.form.controls.addressId.value);
 
@@ -98,10 +130,8 @@ export class CheckoutComponent implements OnInit {
   // Component initialization
   ngOnInit(): void {
 
-    // Load saved delivery addresses
     this.loadAddresses();
 
-    // Detect normal checkout or direct Buy Now checkout
     combineLatest([
       this.route.paramMap,
       this.route.queryParamMap
@@ -130,6 +160,23 @@ export class CheckoutComponent implements OnInit {
 
       }
     });
+  }
+
+  // Clean up the camera when leaving the checkout page
+  ngOnDestroy(): void {
+    void this.stopScanner();
+  }
+
+  // Change payment method
+  onPaymentMethodChange(value: PaymentMethod): void {
+
+    this.selectedPaymentMethod.set(value);
+
+    // Stop camera and clear an unfinished demo session
+    if (value === 'COD') {
+      void this.stopScanner();
+      this.resetDemoPayment();
+    }
   }
 
   // Load saved customer addresses
@@ -296,7 +343,6 @@ export class CheckoutComponent implements OnInit {
 
     }
 
-    // Fetch current product details from backend.
     const details = await firstValueFrom(
 
       forkJoin(
@@ -355,8 +401,24 @@ export class CheckoutComponent implements OnInit {
     };
   }
 
-  // Place order - Buy Now and Cart Checkout
+  // Main checkout button
   async placeOrder(): Promise<void> {
+
+    if (this.busy()) {
+      return;
+    }
+
+    if (this.selectedPaymentMethod() === 'DEMO_UPI') {
+      await this.createDemoPayment();
+      return;
+    }
+
+    // Existing COD flow
+    await this.placeCodOrder();
+  }
+
+  // Existing COD order flow - kept separate and unchanged
+  private async placeCodOrder(): Promise<void> {
 
     if (this.busy()) {
       return;
@@ -365,7 +427,6 @@ export class CheckoutComponent implements OnInit {
     const lines = this.checkoutItems();
     const isDirectCheckout = this.isDirectCheckout;
 
-    // Check products
     if (!lines.length) {
 
       await Swal.fire({
@@ -378,7 +439,6 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
-    // Validate delivery address
     if (this.form.invalid) {
 
       this.form.markAllAsTouched();
@@ -417,7 +477,6 @@ export class CheckoutComponent implements OnInit {
 
     try {
 
-      // Validate product availability and quantities
       const validation =
         await this.validateProducts(lines);
 
@@ -433,7 +492,6 @@ export class CheckoutComponent implements OnInit {
         return;
       }
 
-      // Prepare backend request
       const request = {
         addressId,
         paymentMethod: 'COD',
@@ -443,7 +501,6 @@ export class CheckoutComponent implements OnInit {
         }))
       };
 
-      // Both Buy Now and Cart Checkout use the same API.
       const response: any = await firstValueFrom(
         this.checkoutApi.placeOrder(request)
       );
@@ -459,12 +516,10 @@ export class CheckoutComponent implements OnInit {
         );
       }
 
-      // Clear cart only after successful cart checkout.
       if (!isDirectCheckout) {
         this.cart.clear();
       }
 
-      // Read confirmation email result from backend.
       const emailSent = result?.emailSent === true;
 
       const emailMessage = result?.emailMessage ??
@@ -474,7 +529,6 @@ export class CheckoutComponent implements OnInit {
             : 'Your order was placed, but the confirmation email could not be sent.'
         );
 
-      // Show order and email status.
       await Swal.fire({
 
         icon: 'success',
@@ -505,25 +559,19 @@ export class CheckoutComponent implements OnInit {
 
       });
 
-      // New orders are Pending, so show them in My Orders.
-      // Invoice access remains restricted until Completed.
       await this.router.navigate(['/orders']);
 
     } catch (error: any) {
 
       console.error(
-        'Checkout error:',
+        'COD checkout error:',
         error
       );
 
       const message =
-
         error?.error?.message ??
-
         error?.error?.title ??
-
         error?.message ??
-
         'Something went wrong while placing your order. Please try again.';
 
       await Swal.fire({
@@ -540,9 +588,492 @@ export class CheckoutComponent implements OnInit {
     }
   }
 
+  // Create a demo UPI order and generate its QR code
+  private async createDemoPayment(): Promise<void> {
+
+    if (this.busy()) {
+      return;
+    }
+
+    const lines = this.checkoutItems();
+
+    if (!lines.length) {
+
+      await Swal.fire({
+        icon: 'warning',
+        title: 'No products',
+        text: 'Please select a product before continuing.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+      return;
+    }
+
+    if (this.form.invalid) {
+
+      this.form.markAllAsTouched();
+
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Select delivery address',
+        text: 'Please select a delivery address before continuing.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+      return;
+    }
+
+    const addressId = Number(
+      this.form.controls.addressId.value
+    );
+
+    if (!this.addresses().some(
+      address => address.addressId === addressId
+    )) {
+
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Invalid address',
+        text: 'Please select a valid saved delivery address.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+      return;
+    }
+
+    this.busy.set(true);
+    this.resetDemoPayment();
+
+    try {
+
+      const validation =
+        await this.validateProducts(lines);
+
+      if (!validation.valid) {
+
+        await Swal.fire({
+          icon: 'warning',
+          title: 'Please check your order',
+          text: validation.message,
+          confirmButtonColor: '#e10b1f'
+        });
+
+        return;
+      }
+
+      const request = {
+        addressId,
+        items: lines.map(item => ({
+          productId: Number(item.id),
+          quantity: Number(item.qty)
+        }))
+      };
+
+      const response: any = await firstValueFrom(
+        this.demoPaymentApi.createDemoPayment(request)
+      );
+
+      const result = response?.data ?? response;
+
+      if (
+        response?.success === false ||
+        !result?.qrPayload ||
+        !result?.transactionReference
+      ) {
+        throw new Error(
+          response?.message ??
+          'Unable to create the demo payment QR code.'
+        );
+      }
+
+      this.demoOrderId.set(Number(result.orderId));
+      this.demoOrderNumber.set(String(result.orderNumber ?? ''));
+      this.demoTransactionReference.set(
+        String(result.transactionReference)
+      );
+      this.demoQrPayload.set(String(result.qrPayload));
+      this.demoPaymentStatus.set(
+        String(result.paymentStatus ?? 'Pending')
+      );
+
+      // This is a LuxeKart demo payload, not a UPI payment URI.
+      const qrImage = await QRCode.toDataURL(
+        String(result.qrPayload),
+        {
+          width: 320,
+          margin: 2,
+          errorCorrectionLevel: 'H',
+          color: {
+            dark: '#111111',
+            light: '#ffffff'
+          }
+        }
+      );
+
+      this.demoQrImage.set(qrImage);
+
+      this.demoPaymentMessage.set(
+        'Demo order created. Scan the QR code to continue the simulation.'
+      );
+
+    } catch (error: any) {
+
+      console.error(
+        'Demo payment creation error:',
+        error
+      );
+
+      await Swal.fire({
+        icon: 'error',
+        title: 'Unable to create demo payment',
+        text:
+          error?.error?.message ??
+          error?.error?.title ??
+          error?.message ??
+          'Please try again.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+    } finally {
+
+      this.busy.set(false);
+
+    }
+  }
+
+  // Start the in-app QR camera scanner
+  async startScanner(): Promise<void> {
+
+    if (this.demoScannerRunning() || this.scanInProgress) {
+      return;
+    }
+
+    this.demoScannerError.set('');
+
+    if (!this.demoQrPayload()) {
+      this.demoScannerError.set(
+        'Create a demo QR code before starting the scanner.'
+      );
+      return;
+    }
+
+    try {
+
+      this.html5QrCode = new Html5Qrcode('demo-qr-reader');
+
+      await this.html5QrCode.start(
+
+        { facingMode: 'environment' },
+
+        {
+          fps: 10,
+          qrbox: {
+            width: 250,
+            height: 250
+          },
+          aspectRatio: 1
+        },
+
+        (decodedText: string) => {
+          void this.handleScannedQr(decodedText);
+        },
+
+        () => {
+          // Ignore continuous camera scan misses.
+        }
+
+      );
+
+      this.demoScannerRunning.set(true);
+
+    } catch (error: any) {
+
+      console.error('QR scanner error:', error);
+
+      this.demoScannerError.set(
+        error?.message ??
+        'Unable to start the camera. Please allow camera permission and try again.'
+      );
+
+      this.demoScannerRunning.set(false);
+
+      this.html5QrCode = null;
+    }
+  }
+
+  // Stop the camera scanner
+  async stopScanner(): Promise<void> {
+
+    if (!this.html5QrCode) {
+      this.demoScannerRunning.set(false);
+      return;
+    }
+
+    try {
+
+      if (this.demoScannerRunning()) {
+        await this.html5QrCode.stop();
+      }
+
+      this.html5QrCode.clear();
+
+    } catch (error) {
+
+      console.warn('Scanner cleanup:', error);
+
+    } finally {
+
+      this.html5QrCode = null;
+      this.demoScannerRunning.set(false);
+
+    }
+  }
+
+  // Validate scanned QR code with the backend
+  private async handleScannedQr(decodedText: string): Promise<void> {
+
+    if (this.scanInProgress || this.demoScanVerified()) {
+      return;
+    }
+
+    this.scanInProgress = true;
+
+    try {
+
+      if (decodedText.trim() !== this.demoQrPayload()) {
+
+        this.demoScannerError.set(
+          'This QR code does not match the current LuxeKart demo order.'
+        );
+
+        return;
+      }
+
+      const response: any = await firstValueFrom(
+        this.demoPaymentApi.scanDemoQr({
+          qrPayload: decodedText.trim()
+        })
+      );
+
+      const result = response?.data ?? response;
+
+      if (
+        response?.success === false ||
+        result?.paymentStatus !== 'Pending'
+      ) {
+        throw new Error(
+          response?.message ??
+          'This demo payment is not available for scanning.'
+        );
+      }
+
+      this.demoScanVerified.set(true);
+      this.demoPaymentStatus.set('Pending');
+      this.demoPaymentMessage.set(
+        'QR code verified. Choose a simulated payment result below.'
+      );
+
+      await this.stopScanner();
+
+    } catch (error: any) {
+
+      console.error('Demo QR scan validation error:', error);
+
+      this.demoScannerError.set(
+        error?.error?.message ??
+        error?.message ??
+        'Unable to verify this QR code.'
+      );
+
+    } finally {
+
+      this.scanInProgress = false;
+
+    }
+  }
+
+  // Simulate the demo payment result
+  async confirmDemoPayment(
+    result: DemoPaymentResult
+  ): Promise<void> {
+
+    if (this.demoPaymentBusy()) {
+      return;
+    }
+
+    if (!this.demoQrPayload() || !this.demoScanVerified()) {
+
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Scan the QR code first',
+        text: 'Please scan and verify the current demo QR code before confirming the simulation.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+
+      icon: 'question',
+
+      title: result === 'SUCCESS'
+        ? 'Simulate successful payment?'
+        : 'Simulate failed payment?',
+
+      text: result === 'SUCCESS'
+        ? 'This will mark the demo transaction as successful. No real money will be transferred.'
+        : 'This will mark the demo transaction as failed. No real payment will be attempted.',
+
+      showCancelButton: true,
+
+      confirmButtonText: result === 'SUCCESS'
+        ? 'Simulate success'
+        : 'Simulate failure',
+
+      cancelButtonText: 'Cancel',
+
+      confirmButtonColor: result === 'SUCCESS'
+        ? '#198754'
+        : '#e10b1f'
+
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    this.demoPaymentBusy.set(true);
+
+    try {
+
+      const response: any = await firstValueFrom(
+        this.demoPaymentApi.confirmDemoPayment({
+          qrPayload: this.demoQrPayload(),
+          result
+        })
+      );
+
+      const data = response?.data ?? response;
+
+      if (
+        response?.success === false ||
+        !data?.paymentStatus
+      ) {
+        throw new Error(
+          response?.message ??
+          'Unable to update the demo payment status.'
+        );
+      }
+
+      this.demoPaymentStatus.set(
+        String(data.paymentStatus)
+      );
+
+      if (
+        result === 'SUCCESS' &&
+        String(data.paymentStatus).toLowerCase() === 'succeeded'
+      ) {
+
+        // Clear cart only after simulated success.
+        // Buy Now does not use the cart.
+        if (!this.isDirectCheckout) {
+          this.cart.clear();
+        }
+
+        this.demoPaymentMessage.set(
+          'Demo payment successful. Your order has been created.'
+        );
+
+        await Swal.fire({
+
+          icon: 'success',
+
+          title: 'Demo payment successful!',
+
+          html: `
+            <p>Your simulated LuxeKart payment was successful.</p>
+            <p><strong>Order Number:</strong>
+            ${this.escapeHtml(data.orderNumber ?? this.demoOrderNumber())}</p>
+            <p><strong>Transaction:</strong>
+            ${this.escapeHtml(data.transactionReference ?? this.demoTransactionReference())}</p>
+            <p style="color:#d97706;font-weight:600">
+              This was a demo transaction. No real money was transferred.
+            </p>
+          `,
+
+          confirmButtonText: 'View my orders',
+
+          confirmButtonColor: '#e10b1f',
+
+          allowOutsideClick: false
+
+        });
+
+        await this.router.navigate(['/orders']);
+
+      } else {
+
+        this.demoPaymentMessage.set(
+          'Demo payment marked as failed. No real payment was attempted. Your cart has not been cleared.'
+        );
+
+        await Swal.fire({
+
+          icon: 'error',
+
+          title: 'Demo payment failed',
+
+          text: 'The simulated transaction was marked as failed. You can start checkout again.',
+
+          confirmButtonColor: '#e10b1f'
+
+        });
+
+      }
+
+    } catch (error: any) {
+
+      console.error('Demo payment confirmation error:', error);
+
+      await Swal.fire({
+        icon: 'error',
+        title: 'Demo payment error',
+        text:
+          error?.error?.message ??
+          error?.error?.title ??
+          error?.message ??
+          'Unable to confirm the demo payment.',
+        confirmButtonColor: '#e10b1f'
+      });
+
+    } finally {
+
+      this.demoPaymentBusy.set(false);
+
+    }
+  }
+
+  // Reset the current demo payment UI
+  private resetDemoPayment(): void {
+
+    this.demoQrImage.set('');
+    this.demoQrPayload.set('');
+    this.demoTransactionReference.set('');
+    this.demoOrderId.set(null);
+    this.demoOrderNumber.set('');
+    this.demoPaymentStatus.set('');
+    this.demoScanVerified.set(false);
+    this.demoScannerError.set('');
+    this.demoPaymentMessage.set('');
+
+  }
+
   // Prevent API-provided text from being interpreted as HTML in SweetAlert.
   private escapeHtml(value: string): string {
+
     return String(value).replace(/[&<>"']/g, character => {
+
       const entities: Record<string, string> = {
         '&': '&amp;',
         '<': '&lt;',
@@ -552,6 +1083,7 @@ export class CheckoutComponent implements OnInit {
       };
 
       return entities[character];
+
     });
   }
 }

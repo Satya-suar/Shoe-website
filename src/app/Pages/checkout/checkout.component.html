@@ -16,44 +16,35 @@
 <section class="section-sm">
   <div class="container">
 
-    <!-- Loading Product -->
     @if (isLoading) {
       <div class="loader-row">
         <div class="dot-spinner"></div>
       </div>
     }
 
-    <!-- Product Not Found -->
     @else if (notFound) {
       <div class="empty-state">
         <span class="empty-ic">
           <i class="bi bi-emoji-frown"></i>
         </span>
-
         <h2>Product not available</h2>
-
         <p>
           This product could not be found or is currently out of stock.
           Please browse our collections for other available pairs.
         </p>
-
         <a routerLink="/products" class="btn-kart">
           Browse shoes
         </a>
       </div>
     }
 
-    <!-- Empty Cart -->
     @else if (!isLoading && checkoutItems().length === 0) {
       <div class="empty-state">
         <span class="empty-ic">
           <i class="bi bi-bag"></i>
         </span>
-
         <h2>Nothing to check out</h2>
-
         <p>Your cart is empty. Add a pair first.</p>
-
         <a routerLink="/products" class="btn-kart">
           Browse shoes
         </a>
@@ -76,7 +67,6 @@
               Delivery details
             </h2>
 
-            <!-- Address Loading -->
             @if (addressLoading()) {
               <div class="py-3">
                 <span class="spinner-border spinner-border-sm me-2"></span>
@@ -87,7 +77,6 @@
             @else if (addressError()) {
               <div class="alert alert-danger mt-3">
                 {{ addressError() }}
-
                 <button
                   type="button"
                   class="btn btn-sm btn-outline-danger ms-2"
@@ -98,19 +87,15 @@
             }
 
             @else if (user.addresses().length === 0) {
-
               <div class="empty-state py-4">
                 <span class="empty-ic">
                   <i class="bi bi-geo-alt"></i>
                 </span>
-
                 <h3>No saved delivery address</h3>
-
                 <p>
                   Add a delivery address to your profile before placing
                   your order.
                 </p>
-
                 <a
                   routerLink="/profile"
                   [queryParams]="{ tab: 'address' }"
@@ -119,16 +104,13 @@
                   Add delivery address
                 </a>
               </div>
-
             }
 
             @else {
 
               <!-- Saved Address Selection -->
               <div class="mb-3">
-
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-
                   <label class="form-label mb-0" for="co-address">
                     Select delivery address
                   </label>
@@ -140,7 +122,6 @@
                     <i class="bi bi-plus-circle me-1"></i>
                     Manage addresses
                   </a>
-
                 </div>
 
                 <select
@@ -162,7 +143,6 @@
                       {{ a.isDefault ? '(Default)' : '' }}
                     </option>
                   }
-
                 </select>
 
                 @if (f['addressId'].touched && f['addressId'].invalid) {
@@ -170,16 +150,12 @@
                     Please select a delivery address.
                   </p>
                 }
-
               </div>
 
               <!-- Selected Address Preview -->
               @if (selectedAddress(); as address) {
-
                 <div class="kart-card p-3 mt-3">
-
                   <div class="d-flex justify-content-between align-items-center mb-2">
-
                     <strong>
                       <i class="bi bi-geo-alt-fill text-red me-1"></i>
                       Delivery address
@@ -190,7 +166,6 @@
                         Default
                       </span>
                     }
-
                   </div>
 
                   <h6 class="mb-1">
@@ -199,11 +174,9 @@
 
                   <p class="mb-1">
                     {{ address.addressLine1 }}
-
                     @if (address.addressLine2) {
                       , {{ address.addressLine2 }}
                     }
-
                     @if (address.landmark) {
                       , {{ address.landmark }}
                     }
@@ -219,20 +192,16 @@
                     <i class="bi bi-telephone me-1"></i>
                     {{ address.mobileNumber }}
                   </p>
-
                 </div>
-
               }
 
               <!-- Account Details -->
               <div class="mt-4">
-
                 <h3 class="card-title-kart">
                   Account details
                 </h3>
 
                 <div class="row g-3">
-
                   <div class="col-md-6">
                     <label class="form-label">
                       Account email
@@ -250,30 +219,192 @@
                       Payment method
                     </label>
 
-                    <input
-                      type="text"
-                      class="form-control"
-                      value="Cash on Delivery (COD)"
-                      readonly>
-                  </div>
+                    <select
+                      class="form-select"
+                      [value]="selectedPaymentMethod()"
+                      (change)="onPaymentMethodChange($any($event.target).value)">
 
+                      <option value="COD">
+                        Cash on Delivery
+                      </option>
+
+                      <option value="DEMO_UPI">
+                        UPI QR (Demo)
+                      </option>
+                    </select>
+                  </div>
                 </div>
 
                 <p class="small text-muted mt-2 mb-0">
                   Your registered customer information and selected
                   delivery address will be used for this order.
                 </p>
-
               </div>
 
-              <!-- Place Order Button -->
+              <!-- Demo UPI Information -->
+              @if (selectedPaymentMethod() === 'DEMO_UPI') {
+                <div class="demo-payment-panel mt-4">
+
+                  <div class="demo-payment-heading">
+                    <div>
+                      <span class="demo-payment-label">
+                        LUXEKART DEMO PAYMENT
+                      </span>
+
+                      <h3 class="mt-2">
+                        <i class="bi bi-qr-code-scan me-2"></i>
+                        Pay using QR code
+                      </h3>
+                    </div>
+
+                    <span class="demo-badge">
+                      DEMO ONLY
+                    </span>
+                  </div>
+
+                  <div class="demo-warning mt-3">
+                    <i class="bi bi-info-circle-fill"></i>
+                    This is a simulated UPI payment. No real money will
+                    be transferred and no actual UPI transaction will
+                    be initiated.
+                  </div>
+
+                  @if (!demoQrImage()) {
+                    <div class="demo-create-info mt-3">
+                      <i class="bi bi-shield-lock"></i>
+
+                      <div>
+                        <strong>Ready to generate your QR?</strong>
+                        <p class="mb-0">
+                          Click the button below to create your demo
+                          payment order and QR code.
+                        </p>
+                      </div>
+                    </div>
+                  }
+
+                  @if (demoQrImage()) {
+                    <div class="demo-qr-container mt-4">
+
+                      <h4>
+                        Scan this demo QR code
+                      </h4>
+
+                      <p>
+                        Use the scanner below or another device to
+                        scan the displayed QR.
+                      </p>
+
+                      <div class="demo-qr-image">
+                        <img
+                          [src]="demoQrImage()"
+                          alt="LuxeKart demo UPI QR code">
+                      </div>
+
+                      <div class="demo-amount">
+                        <span>Demo payment amount</span>
+                        <strong>
+                          {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
+                        </strong>
+                      </div>
+
+                      @if (demoTransactionReference()) {
+                        <div class="demo-reference">
+                          <span>Transaction reference</span>
+                          <strong>
+                            {{ demoTransactionReference() }}
+                          </strong>
+                        </div>
+                      }
+
+                      @if (demoPaymentStatus()) {
+                        <div class="demo-status mt-3">
+                          <span>Payment status:</span>
+
+                          <strong>
+                            {{ demoPaymentStatus() }}
+                          </strong>
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Camera Scanner -->
+                    <div class="demo-scanner mt-4">
+                      <h4>
+                        <i class="bi bi-camera-fill me-2"></i>
+                        Scan QR using camera
+                      </h4>
+
+                      <p class="small text-muted">
+                        Camera access requires your permission.
+                        Use HTTPS or localhost.
+                      </p>
+
+                      <div id="demo-qr-reader"></div>
+
+                      <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button
+                          type="button"
+                          class="btn-kart"
+                          (click)="startScanner()"
+                          [disabled]="demoScannerRunning() || busy()">
+                          <i class="bi bi-camera-video me-1"></i>
+                          Start scanner
+                        </button>
+
+                        <button
+                          type="button"
+                          class="btn-kart demo-stop-btn"
+                          (click)="stopScanner()"
+                          [disabled]="!demoScannerRunning()">
+                          <i class="bi bi-stop-circle me-1"></i>
+                          Stop scanner
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Simulation Controls -->
+                    <div class="demo-simulation mt-4">
+                      <h4>
+                        Simulate payment result
+                      </h4>
+
+                      <p>
+                        These buttons are for testing only. They do not
+                        contact a bank or UPI provider.
+                      </p>
+
+                      <div class="d-flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          class="btn-kart demo-success-btn"
+                          (click)="confirmDemoPayment('SUCCESS')"
+                          [disabled]="busy() || demoPaymentStatus() === 'Succeeded'">
+                          <i class="bi bi-check-circle-fill me-1"></i>
+                          Simulate success
+                        </button>
+
+                        <button
+                          type="button"
+                          class="btn-kart demo-failure-btn"
+                          (click)="confirmDemoPayment('FAILED')"
+                          [disabled]="busy() || demoPaymentStatus() === 'Failed' || demoPaymentStatus() === 'Succeeded'">
+                          <i class="bi bi-x-circle-fill me-1"></i>
+                          Simulate failure
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Place Order / Create Demo Payment -->
               <button
                 type="submit"
                 class="btn-kart btn-glow btn-flip lg block mt-4"
                 [disabled]="busy() || addressLoading() || !user.addresses().length">
 
                 <span class="flip">
-
                   <span class="front">
 
                     @if (busy()) {
@@ -282,14 +413,23 @@
                         aria-hidden="true">
                       </span>
 
-                      Placing your order...
+                      Please wait...
+                    }
+
+                    @else if (selectedPaymentMethod() === 'DEMO_UPI' && !demoQrImage()) {
+                      <i class="bi bi-qr-code"></i>
+                      Generate demo QR &middot;
+                      {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
+                    }
+
+                    @else if (selectedPaymentMethod() === 'DEMO_UPI') {
+                      <i class="bi bi-qr-code"></i>
+                      Demo QR generated
                     }
 
                     @else {
                       <i class="bi bi-bag-check-fill"></i>
-
                       Place order &middot;
-
                       {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
                     }
 
@@ -299,24 +439,17 @@
                     <i class="bi bi-lightning-charge-fill"></i>
                     {{ busy() ? 'Hang tight' : 'Confirm it' }}
                   </span>
-
                 </span>
-
               </button>
-
             }
-
           </form>
-
         </div>
 
         <!-- Order Summary -->
         <div class="col-lg-5">
-
           <aside class="kart-card dark co-summary">
 
             <div class="d-flex justify-content-between align-items-baseline">
-
               <h2 class="card-title-kart mb-3">
                 Your items
               </h2>
@@ -334,53 +467,41 @@
                   Buy now
                 </span>
               }
-
             </div>
 
             <!-- Product List -->
             @for (item of checkoutItems(); track item.id + '-' + (item.size ?? '')) {
-
               <div class="co-item">
-
                 <img
                   [src]="item.image"
                   [alt]="item.name">
 
                 <div class="flex-grow-1">
-
                   <p class="co-name">
                     {{ item.name }}
                   </p>
 
                   <p class="co-meta">
-
                     @if (item.size) {
                       Size {{ item.size }} &middot;
                     }
-
                     Qty {{ item.qty }}
-
                   </p>
-
                 </div>
 
                 <strong>
                   {{ item.price * item.qty | currency:'INR':'symbol':'1.0-2' }}
                 </strong>
-
               </div>
-
             }
 
             <!-- Order Total -->
             <div class="co-total">
-
               <span>Total</span>
 
               <strong class="glow-text">
                 {{ checkoutTotal() | currency:'INR':'symbol':'1.0-2' }}
               </strong>
-
             </div>
 
             <p class="co-note">
@@ -391,15 +512,14 @@
 
             <p class="co-note">
               <i class="bi bi-shield-check"></i>
-              Payment method: Cash on Delivery.
+              Payment method:
+              {{ selectedPaymentMethod() === 'COD' ? 'Cash on Delivery' : 'Demo UPI QR (No real payment)' }}.
             </p>
 
           </aside>
-
         </div>
 
       </div>
     }
-
   </div>
 </section>
