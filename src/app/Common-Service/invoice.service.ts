@@ -20,6 +20,11 @@ export interface InvoiceCustomer {
   deliveryAddress: string;
 }
 
+export interface InvoicePaymentDetails {
+  paymentMethod: string;
+  paymentStatus: string;
+}
+
 export interface InvoiceDetails {
   invoiceNumber: string;
   invoiceDate: string;
@@ -28,11 +33,7 @@ export interface InvoiceDetails {
   orderStatus: string;
 
   customerDetails: InvoiceCustomer;
-
-  paymentDetails: {
-    paymentMethod: string;
-    paymentStatus: string;
-  };
+  paymentDetails: InvoicePaymentDetails;
 
   items: InvoiceItem[];
   subTotal: number;
@@ -45,8 +46,7 @@ export interface InvoiceDetails {
 export class InvoiceService {
   private http = inject(HttpClient);
 
-  private readonly baseUrl =
-    `${AUTH_CONFIG.apiRoot}/Invoice`;
+  private readonly baseUrl = `${AUTH_CONFIG.apiRoot}/Invoice`;
 
   getInvoice(orderId: number): Observable<InvoiceDetails> {
     return this.http
@@ -70,13 +70,15 @@ export class InvoiceService {
         const anchor = document.createElement('a');
 
         anchor.href = url;
-        anchor.download = `ShoeKart-Invoice-${orderNumber}.pdf`;
+        anchor.download = `LuxeKart-Invoice-${orderNumber}.pdf`;
 
         document.body.appendChild(anchor);
         anchor.click();
         document.body.removeChild(anchor);
 
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 1000);
       },
       error: error => {
         console.error('Invoice download failed:', error);
