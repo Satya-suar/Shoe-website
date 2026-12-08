@@ -14,7 +14,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, combineLatest } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
-import Swal from 'sweetalert2';
 import * as QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -41,7 +40,6 @@ type DemoPaymentResult = 'SUCCESS' | 'FAILED';
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
 
-  // Services
   cart = inject(CartService);
   user = inject(ProfileService);
 
@@ -52,18 +50,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
-  // Loading states
   busy = signal(false);
   addressLoading = signal(false);
   addressError = signal('');
+  checkoutError = signal('');
 
   isLoading = false;
   notFound = false;
 
-  // Payment selection
   selectedPaymentMethod = signal<PaymentMethod>('COD');
 
-  // Demo UPI states
   demoQrImage = signal('');
   demoQrPayload = signal('');
   demoTransactionReference = signal('');
@@ -79,14 +75,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private html5QrCode: Html5Qrcode | null = null;
   private scanInProgress = false;
 
-  // Direct checkout / Buy Now
   isDirectCheckout = false;
   directCheckoutItem: any = null;
 
-  // Saved addresses
   readonly addresses = computed(() => this.user.addresses());
 
-  // Checkout form
   form = this.fb.group({
     addressId: this.fb.control<number | null>(
       null,
@@ -98,7 +91,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return this.form.controls;
   }
 
-  // Selected delivery address
   selectedAddress(): CustomerAddress | null {
     const id = Number(this.form.controls.addressId.value);
 
@@ -107,7 +99,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     ) ?? null;
   }
 
-  // Get products for checkout
   checkoutItems(): any[] {
     if (this.isDirectCheckout) {
       return this.directCheckoutItem
@@ -118,7 +109,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return this.cart.items();
   }
 
-  // Calculate checkout total
   checkoutTotal(): number {
     return this.checkoutItems().reduce(
       (total, item) =>
@@ -127,7 +117,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Component initialization
   ngOnInit(): void {
 
     this.loadAddresses();
@@ -162,24 +151,21 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Clean up the camera when leaving the checkout page
   ngOnDestroy(): void {
     void this.stopScanner();
   }
 
-  // Change payment method
   onPaymentMethodChange(value: PaymentMethod): void {
 
     this.selectedPaymentMethod.set(value);
+    this.checkoutError.set('');
 
-    // Stop camera and clear an unfinished demo session
     if (value === 'COD') {
       void this.stopScanner();
       this.resetDemoPayment();
     }
   }
 
-  // Load saved customer addresses
   loadAddresses(): void {
 
     this.addressLoading.set(true);
@@ -195,13 +181,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           addresses.find(address => address.isDefault) ??
           addresses[0];
 
-        if (preferred) {
-          this.form.controls.addressId.setValue(
-            preferred.addressId
-          );
-        } else {
-          this.form.controls.addressId.setValue(null);
-        }
+        this.form.controls.addressId.setValue(
+          preferred?.addressId ?? null
+        );
       },
 
       error: error => {
@@ -217,7 +199,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Handle address selection
   onAddressChange(value: string): void {
 
     const id = Number(value);
@@ -229,7 +210,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Load product for direct checkout
   loadDirectProduct(
     id: number,
     quantity: number
@@ -293,7 +273,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Validate products before placing an order
   private async validateProducts(
     lines: any[]
   ): Promise<{
@@ -302,122 +281,86 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }> {
 
     if (!lines.length) {
-
       return {
         valid: false,
-        message:
-          'Please select a product before placing your order.'
+        message: 'Please select a product before placing your order.'
       };
-
     }
 
-    // Current backend supports quantity exactly 1.
-    if (
-      lines.some(
-        item => Number(item.qty) !== 1
-      )
-    ) {
-
+    if (lines.some(item => Number(item.qty) !== 1)) {
       return {
         valid: false,
         message:
           'Your current checkout API supports one pair per product in an order. Please update the quantity to 1 before continuing.'
       };
-
     }
 
-    const ids = lines.map(
-      item => Number(item.id)
-    );
+    const ids = lines.map(item => Number(item.id));
 
-    // Duplicate products are not allowed by the backend.
-    if (
-      new Set(ids).size !== ids.length
-    ) {
-
+    if (new Set(ids).size !== ids.length) {
       return {
         valid: false,
         message:
           'Your cart contains the same product more than once. Please keep only one entry for each product before checkout.'
       };
-
     }
 
     const details = await firstValueFrom(
-
       forkJoin(
-
         ids.map(id =>
-
           this.api.getProductDetails(id).pipe(
-
-            map(
-              (response: any) =>
-                response?.data ?? response ?? null
+            map((response: any) =>
+              response?.data ?? response ?? null
             ),
-
             catchError(() => of(null))
-
           )
-
         )
-
       )
-
     );
 
-    for (
-      let index = 0;
-      index < details.length;
-      index++
-    ) {
+    for (let index = 0; index < details.length; index++) {
 
       const product = details[index];
       const line = lines[index];
 
       if (!product) {
-
         return {
           valid: false,
-          message:
-            `${line.name}: product details could not be loaded.`
+          message: `${line.name}: product details could not be loaded.`
         };
-
       }
 
       if (!product.isStock) {
-
         return {
           valid: false,
-          message:
-            `${line.name} is currently out of stock.`
+          message: `${line.name} is currently out of stock.`
         };
-
       }
     }
 
-    return {
-      valid: true
-    };
+    return { valid: true };
   }
 
-  // Main checkout button
   async placeOrder(): Promise<void> {
 
     if (this.busy()) {
       return;
     }
 
+    this.checkoutError.set('');
+
     if (this.selectedPaymentMethod() === 'DEMO_UPI') {
       await this.createDemoPayment();
       return;
     }
 
-    // Existing COD flow
     await this.placeCodOrder();
   }
 
-  // Existing COD order flow - kept separate and unchanged
+  // =========================================
+  // COD ORDER - EXISTING API
+  // =========================================
+
   private async placeCodOrder(): Promise<void> {
 
     if (this.busy()) {
@@ -428,28 +371,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     const isDirectCheckout = this.isDirectCheckout;
 
     if (!lines.length) {
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'No products',
-        text: 'Please select a product before placing your order.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a product before placing your order.'
+      );
       return;
     }
 
     if (this.form.invalid) {
-
       this.form.markAllAsTouched();
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'Select delivery address',
-        text: 'Please select one of your saved delivery addresses or add a new address from your profile.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a valid delivery address.'
+      );
       return;
     }
 
@@ -462,14 +394,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     );
 
     if (!address) {
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'Invalid address',
-        text: 'Please select a valid saved delivery address.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a valid saved delivery address.'
+      );
       return;
     }
 
@@ -477,18 +404,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     try {
 
-      const validation =
-        await this.validateProducts(lines);
+      const validation = await this.validateProducts(lines);
 
       if (!validation.valid) {
-
-        await Swal.fire({
-          icon: 'warning',
-          title: 'Please check your order',
-          text: validation.message,
-          confirmButtonColor: '#e10b1f'
-        });
-
+        this.checkoutError.set(
+          validation.message ?? 'Please check your order.'
+        );
         return;
       }
 
@@ -520,66 +441,22 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.cart.clear();
       }
 
-      const emailSent = result?.emailSent === true;
-
-      const emailMessage = result?.emailMessage ??
-        (
-          emailSent
-            ? 'Order confirmation email sent successfully.'
-            : 'Your order was placed, but the confirmation email could not be sent.'
-        );
-
-      await Swal.fire({
-
-        icon: 'success',
-
-        title: 'Order placed successfully!',
-
-        html: `
-          <div style="text-align:center">
-            <p>Your LuxeKart order has been placed successfully.</p>
-
-            <p style="margin:12px 0">
-              <strong>Order Number:</strong>
-              ${this.escapeHtml(result?.orderNumber ?? String(orderId))}
-            </p>
-
-            <p style="color:${emailSent ? '#198754' : '#d97706'};font-weight:600">
-              <i class="bi ${emailSent ? 'bi-envelope-check-fill' : 'bi-envelope-exclamation-fill'}"></i>
-              ${this.escapeHtml(emailMessage)}
-            </p>
-          </div>
-        `,
-
-        confirmButtonText: 'View my orders',
-
-        confirmButtonColor: '#e10b1f',
-
-        allowOutsideClick: false
-
-      });
+      await this.showOrderConfirmationToast(
+        String(result?.orderNumber ?? orderId)
+      );
 
       await this.router.navigate(['/orders']);
 
     } catch (error: any) {
 
-      console.error(
-        'COD checkout error:',
-        error
-      );
+      console.error('COD checkout error:', error);
 
-      const message =
+      this.checkoutError.set(
         error?.error?.message ??
         error?.error?.title ??
         error?.message ??
-        'Something went wrong while placing your order. Please try again.';
-
-      await Swal.fire({
-        icon: 'error',
-        title: 'Order failed',
-        text: message,
-        confirmButtonColor: '#e10b1f'
-      });
+        'Something went wrong while placing your order. Please try again.'
+      );
 
     } finally {
 
@@ -588,7 +465,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Create a demo UPI order and generate its QR code
+  // =========================================
+  // CREATE DEMO PAYMENT QR
+  // =========================================
+
   private async createDemoPayment(): Promise<void> {
 
     if (this.busy()) {
@@ -597,29 +477,21 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     const lines = this.checkoutItems();
 
+    this.checkoutError.set('');
+    this.demoScannerError.set('');
+
     if (!lines.length) {
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'No products',
-        text: 'Please select a product before continuing.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a product before continuing.'
+      );
       return;
     }
 
     if (this.form.invalid) {
-
       this.form.markAllAsTouched();
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'Select delivery address',
-        text: 'Please select a delivery address before continuing.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a delivery address before continuing.'
+      );
       return;
     }
 
@@ -630,14 +502,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (!this.addresses().some(
       address => address.addressId === addressId
     )) {
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'Invalid address',
-        text: 'Please select a valid saved delivery address.',
-        confirmButtonColor: '#e10b1f'
-      });
-
+      this.checkoutError.set(
+        'Please select a valid saved delivery address.'
+      );
       return;
     }
 
@@ -646,18 +513,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     try {
 
-      const validation =
-        await this.validateProducts(lines);
+      const validation = await this.validateProducts(lines);
 
       if (!validation.valid) {
-
-        await Swal.fire({
-          icon: 'warning',
-          title: 'Please check your order',
-          text: validation.message,
-          confirmButtonColor: '#e10b1f'
-        });
-
+        this.checkoutError.set(
+          validation.message ?? 'Please check your order.'
+        );
         return;
       }
 
@@ -696,7 +557,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         String(result.paymentStatus ?? 'Pending')
       );
 
-      // This is a LuxeKart demo payload, not a UPI payment URI.
       const qrImage = await QRCode.toDataURL(
         String(result.qrPayload),
         {
@@ -718,21 +578,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     } catch (error: any) {
 
-      console.error(
-        'Demo payment creation error:',
-        error
-      );
+      console.error('Demo payment creation error:', error);
 
-      await Swal.fire({
-        icon: 'error',
-        title: 'Unable to create demo payment',
-        text:
-          error?.error?.message ??
-          error?.error?.title ??
-          error?.message ??
-          'Please try again.',
-        confirmButtonColor: '#e10b1f'
-      });
+      this.checkoutError.set(
+        error?.error?.message ??
+        error?.error?.title ??
+        error?.message ??
+        'Unable to create demo payment. Please try again.'
+      );
 
     } finally {
 
@@ -741,7 +594,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Start the in-app QR camera scanner
+  // =========================================
+  // START CAMERA SCANNER
+  // =========================================
+
   async startScanner(): Promise<void> {
 
     if (this.demoScannerRunning() || this.scanInProgress) {
@@ -762,9 +618,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.html5QrCode = new Html5Qrcode('demo-qr-reader');
 
       await this.html5QrCode.start(
-
         { facingMode: 'environment' },
-
         {
           fps: 10,
           qrbox: {
@@ -773,15 +627,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           },
           aspectRatio: 1
         },
-
         (decodedText: string) => {
           void this.handleScannedQr(decodedText);
         },
-
         () => {
           // Ignore continuous camera scan misses.
         }
-
       );
 
       this.demoScannerRunning.set(true);
@@ -796,12 +647,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       );
 
       this.demoScannerRunning.set(false);
-
       this.html5QrCode = null;
     }
   }
 
-  // Stop the camera scanner
+  // =========================================
+  // STOP CAMERA SCANNER
+  // =========================================
+
   async stopScanner(): Promise<void> {
 
     if (!this.html5QrCode) {
@@ -829,8 +682,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Validate scanned QR code with the backend
-  private async handleScannedQr(decodedText: string): Promise<void> {
+  // =========================================
+  // VALIDATE SCANNED QR
+  // =========================================
+
+  private async handleScannedQr(
+    decodedText: string
+  ): Promise<void> {
 
     if (this.scanInProgress || this.demoScanVerified()) {
       return;
@@ -841,11 +699,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     try {
 
       if (decodedText.trim() !== this.demoQrPayload()) {
-
         this.demoScannerError.set(
           'This QR code does not match the current LuxeKart demo order.'
         );
-
         return;
       }
 
@@ -869,6 +725,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
       this.demoScanVerified.set(true);
       this.demoPaymentStatus.set('Pending');
+
       this.demoPaymentMessage.set(
         'QR code verified. Choose a simulated payment result below.'
       );
@@ -892,7 +749,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Simulate the demo payment result
+  // =========================================
+  // CONFIRM DEMO PAYMENT
+  // =========================================
+
   async confirmDemoPayment(
     result: DemoPaymentResult
   ): Promise<void> {
@@ -901,45 +761,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.checkoutError.set('');
+
     if (!this.demoQrPayload() || !this.demoScanVerified()) {
-
-      await Swal.fire({
-        icon: 'warning',
-        title: 'Scan the QR code first',
-        text: 'Please scan and verify the current demo QR code before confirming the simulation.',
-        confirmButtonColor: '#e10b1f'
-      });
-
-      return;
-    }
-
-    const confirmation = await Swal.fire({
-
-      icon: 'question',
-
-      title: result === 'SUCCESS'
-        ? 'Simulate successful payment?'
-        : 'Simulate failed payment?',
-
-      text: result === 'SUCCESS'
-        ? 'This will mark the demo transaction as successful. No real money will be transferred.'
-        : 'This will mark the demo transaction as failed. No real payment will be attempted.',
-
-      showCancelButton: true,
-
-      confirmButtonText: result === 'SUCCESS'
-        ? 'Simulate success'
-        : 'Simulate failure',
-
-      cancelButtonText: 'Cancel',
-
-      confirmButtonColor: result === 'SUCCESS'
-        ? '#198754'
-        : '#e10b1f'
-
-    });
-
-    if (!confirmation.isConfirmed) {
+      this.demoScannerError.set(
+        'Please scan and verify the current demo QR code before confirming the simulation.'
+      );
       return;
     }
 
@@ -975,8 +802,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         String(data.paymentStatus).toLowerCase() === 'succeeded'
       ) {
 
-        // Clear cart only after simulated success.
-        // Buy Now does not use the cart.
         if (!this.isDirectCheckout) {
           this.cart.clear();
         }
@@ -985,30 +810,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           'Demo payment successful. Your order has been created.'
         );
 
-        await Swal.fire({
-
-          icon: 'success',
-
-          title: 'Demo payment successful!',
-
-          html: `
-            <p>Your simulated LuxeKart payment was successful.</p>
-            <p><strong>Order Number:</strong>
-            ${this.escapeHtml(data.orderNumber ?? this.demoOrderNumber())}</p>
-            <p><strong>Transaction:</strong>
-            ${this.escapeHtml(data.transactionReference ?? this.demoTransactionReference())}</p>
-            <p style="color:#d97706;font-weight:600">
-              This was a demo transaction. No real money was transferred.
-            </p>
-          `,
-
-          confirmButtonText: 'View my orders',
-
-          confirmButtonColor: '#e10b1f',
-
-          allowOutsideClick: false
-
-        });
+        await this.showOrderConfirmationToast(
+          String(
+            data.orderNumber ??
+            this.demoOrderNumber()
+          )
+        );
 
         await this.router.navigate(['/orders']);
 
@@ -1018,34 +825,18 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           'Demo payment marked as failed. No real payment was attempted. Your cart has not been cleared.'
         );
 
-        await Swal.fire({
-
-          icon: 'error',
-
-          title: 'Demo payment failed',
-
-          text: 'The simulated transaction was marked as failed. You can start checkout again.',
-
-          confirmButtonColor: '#e10b1f'
-
-        });
-
       }
 
     } catch (error: any) {
 
       console.error('Demo payment confirmation error:', error);
 
-      await Swal.fire({
-        icon: 'error',
-        title: 'Demo payment error',
-        text:
-          error?.error?.message ??
-          error?.error?.title ??
-          error?.message ??
-          'Unable to confirm the demo payment.',
-        confirmButtonColor: '#e10b1f'
-      });
+      this.checkoutError.set(
+        error?.error?.message ??
+        error?.error?.title ??
+        error?.message ??
+        'Unable to confirm the demo payment.'
+      );
 
     } finally {
 
@@ -1054,7 +845,57 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Reset the current demo payment UI
+  // =========================================
+  // LUXEKART SUCCESS TOAST ONLY
+  // =========================================
+
+  private async showOrderConfirmationToast(
+    orderNumber: string
+  ): Promise<void> {
+
+    const Swal = (await import('sweetalert2')).default;
+
+    await Swal.fire({
+
+      toast: true,
+
+      position: 'top-end',
+
+      icon: 'success',
+
+      title: 'Order Confirmed',
+
+      html: `
+        <div class="lk-toast-content">
+          <p>Thank you for shopping with LuxeKart.</p>
+          <strong>Order #${this.escapeHtml(orderNumber)}</strong>
+        </div>
+      `,
+
+      showConfirmButton: false,
+
+      timer: 2800,
+
+      timerProgressBar: true,
+
+      background: '#151010',
+
+      color: '#ffffff',
+
+      customClass: {
+        popup: 'luxekart-order-toast',
+        title: 'luxekart-toast-title',
+        htmlContainer: 'luxekart-toast-message',
+        timerProgressBar: 'luxekart-toast-progress'
+      }
+
+    });
+  }
+
+  // =========================================
+  // RESET DEMO PAYMENT
+  // =========================================
+
   private resetDemoPayment(): void {
 
     this.demoQrImage.set('');
@@ -1069,7 +910,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   }
 
-  // Prevent API-provided text from being interpreted as HTML in SweetAlert.
   private escapeHtml(value: string): string {
 
     return String(value).replace(/[&<>"']/g, character => {
